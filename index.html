@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>老白故事推演器 · 从一个点子到故事框架</title>
+<style>
+:root{
+  --paper:#f3ede1;
+  --paper-2:#fbf7ef;
+  --paper-3:#fffdf8;
+  --ink:#201a14;
+  --ink-2:#51473b;
+  --muted:#877a69;
+  --line:#d9cdb9;
+  --line-soft:#e7ddcd;
+  --accent:#c8422b;
+  --accent-dark:#a3321f;
+  --gold:#b3874a;
+  --teal:#2e5a52;
+  --shadow:0 10px 30px rgba(60,40,20,.08);
+  --serif:"Songti SC","STSong","SimSun","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;color:var(--ink);font-family:var(--sans);line-height:1.6;
+  background:
+    radial-gradient(1100px 560px at 88% -8%, rgba(200,66,43,.08), transparent 60%),
+    radial-gradient(900px 520px at -8% 102%, rgba(179,135,74,.13), transparent 58%),
+    var(--paper);
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:#f2c9b9;color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+[hidden]{display:none !important}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(247,242,232,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1180px;margin:0 auto;padding:11px 24px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-seal{width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:var(--accent);color:#fff;font-family:var(--serif);font-weight:900;font-size:19px;display:grid;place-items:center;box-shadow:0 5px 14px rgba(200,66,43,.28)}
+.brand-text{display:flex;flex-direction:column;min-width:0}
+.brand-name{font-family:var(--serif);font-weight:900;font-size:18px;letter-spacing:.04em;line-height:1.15;white-space:nowrap}
+.brand-sub{font-size:10.5px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+.stage-tabs{display:flex;gap:3px;margin-left:auto;background:rgba(255,255,255,.48);padding:4px;border-radius:999px;border:1px solid var(--line);min-width:0}
+.stage-tab{border:0;background:transparent;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;transition:background .18s,color .18s}
+.stage-tab:hover:not(:disabled):not(.is-active){background:rgba(255,255,255,.75)}
+.stage-tab.is-active{background:var(--ink);color:#fbf7ef;box-shadow:0 4px 10px rgba(32,26,20,.18)}
+.stage-tab:disabled{opacity:.36}
+.top-actions{display:flex;align-items:center;gap:10px}
+.save-status{font-size:11.5px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.save-status::before{content:"";width:6px;height:6px;border-radius:50%;background:#6e9b78;display:inline-block}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;border:1px solid transparent;padding:10px 18px;font-size:13.5px;font-weight:700;line-height:1.2;transition:transform .15s,box-shadow .15s,background .15s,border-color .15s,color .15s;white-space:nowrap;text-decoration:none}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:translateY(0)}
+.btn:disabled{opacity:.38}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(200,66,43,.24)}
+.btn-primary:hover:not(:disabled){background:var(--accent-dark)}
+.btn-dark{background:var(--ink);color:#fbf7ef}
+.btn-dark:hover:not(:disabled){background:#3a3027}
+.btn-ghost{background:rgba(255,255,255,.55);border-color:var(--line);color:var(--ink-2)}
+.btn-ghost:hover:not(:disabled){border-color:#b9a98f;background:#fffdf8}
+.btn-small{padding:6px 12px;font-size:12px}
+.btn-big{padding:14px 28px;font-size:15px}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:34px 24px 64px}
+.stage{display:none}
+.stage.is-active{display:block;animation:rise .28s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kicker{font-size:11.5px;letter-spacing:.16em;color:var(--accent);font-weight:800;text-transform:uppercase}
+
+/* ---------- idea stage ---------- */
+.idea-hero{padding:26px 0 6px;max-width:840px;margin:0 auto;text-align:center}
+.idea-hero h1{font-family:var(--serif);font-size:clamp(34px,5.2vw,56px);line-height:1.16;letter-spacing:-.01em;margin:14px 0 16px;font-weight:900}
+.idea-hero h1 em{font-style:normal;color:var(--accent)}
+.idea-lead{font-size:16px;color:var(--ink-2);max-width:660px;margin:0 auto;line-height:1.85}
+.idea-card{margin:28px auto 0;background:var(--paper-2);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--shadow);text-align:left}
+.idea-label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);font-weight:800;letter-spacing:.04em;margin-bottom:8px}
+.idea-label small{font-weight:500;color:var(--muted);font-size:11.5px;letter-spacing:0}
+#idea-input{width:100%;min-height:128px;border:1px solid var(--line);border-radius:14px;background:var(--paper-3);padding:16px 18px;font-size:18px;line-height:1.75;resize:vertical;font-family:var(--serif);font-weight:600;transition:border-color .18s,box-shadow .18s}
+#idea-input::placeholder{color:#a99b88;font-weight:500}
+#idea-input:focus{outline:none;border-color:#d3a08c;box-shadow:0 0 0 4px rgba(200,66,43,.09)}
+.idea-error{color:var(--accent);font-size:12.5px;margin-top:7px;min-height:18px;font-weight:600}
+.example-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.example-row .hint{font-size:12px;color:var(--muted)}
+.example-chip{border:1px solid var(--line);background:rgba(255,255,255,.55);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--ink-2);transition:all .16s;line-height:1.45}
+.example-chip:hover{border-color:#d3a08c;background:#fff;color:var(--accent-dark)}
+.idea-optional{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
+.optional-title{font-size:12px;font-weight:800;color:var(--ink-2);letter-spacing:.05em;margin-bottom:10px}
+.optional-title span{font-weight:500;color:var(--muted);margin-left:6px;letter-spacing:0}
+.optional-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-simple{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--ink-2)}
+.field-simple input,.field-simple select{border:1px solid var(--line);border-radius:10px;background:var(--paper-3);padding:9px 11px;font-size:13.5px;font-weight:500;width:100%}
+.field-simple input:focus,.field-simple select:focus{outline:none;border-color:#d3a08c;box-shadow:0 0 0 3px rgba(200,66,43,.08)}
+.idea-detected{font-size:12px;color:var(--teal);margin-top:9px;line-height:1.6}
+.start-row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-top:20px}
+.start-note{font-size:12.5px;color:var(--muted);line-height:1.65}
+.resume-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;background:#f3ebdc;border:1px solid var(--line-soft);font-size:12.5px;color:var(--ink-2)}
+.resume-row button{margin-left:auto}
+.how-row{max-width:840px;margin:26px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.how-card{background:rgba(251,247,239,.62);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.how-no{font-family:var(--serif);font-weight:900;color:var(--accent);font-size:13px;margin-bottom:4px}
+.how-card b{display:block;font-size:14px;margin-bottom:3px;font-family:var(--serif)}
+.how-card p{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
+
+/* ---------- decide stage ---------- */
+.decide-layout{display:grid;grid-template-columns:296px minmax(0,1fr);gap:28px;align-items:start}
+.sidebar{position:sticky;top:84px;background:rgba(251,247,239,.82);border:1px solid var(--line);border-radius:20px;padding:18px;max-height:calc(100vh - 108px);overflow:auto;min-width:0}
+.sidebar-kicker{font-size:11px;letter-spacing:.14em;color:var(--muted);font-weight:800}
+.side-idea{font-family:var(--serif);font-weight:700;font-size:14.5px;line-height:1.65;padding-left:11px;border-left:3px solid var(--accent);margin:8px 0 11px;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:11px;background:#efe7d8;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--ink-2);line-height:1.5}
+.pill-theme{background:#fbeee6;border-color:#e8c5b5;color:var(--accent-dark)}
+.side-progress-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin:15px 0 6px;font-weight:600}
+.bar{height:5px;border-radius:99px;background:#e6dccb;overflow:hidden;margin-bottom:13px}
+.bar > i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s ease}
+.timeline{display:grid;gap:3px}
+.timeline-item{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:12px;padding:8px 9px;color:var(--ink-2);transition:background .16s,border-color .16s;min-width:0}
+.timeline-item:hover:not(:disabled){background:#f1e8da}
+.timeline-item.is-current{background:var(--paper-3);border-color:var(--line);box-shadow:0 4px 12px rgba(70,45,20,.06)}
+.timeline-item.is-done .tl-no{background:var(--teal);border-color:var(--teal);color:#fff}
+.timeline-item.is-current .tl-no{background:var(--accent);border-color:var(--accent);color:#fff}
+.timeline-item:disabled{opacity:.42}
+.tl-no{flex:0 0 23px;height:23px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:10.5px;font-weight:800;background:var(--paper-2);line-height:1}
+.tl-text{display:flex;flex-direction:column;min-width:0}
+.tl-name{font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.45}
+.tl-pick{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;line-height:1.5}
+.decision-main{min-width:0}
+.decision-head{margin-bottom:20px}
+.decision-kicker{font-size:11.5px;letter-spacing:.12em;color:var(--accent);font-weight:800}
+.decision-title{font-family:var(--serif);font-size:clamp(26px,3.4vw,38px);margin:7px 0 8px;font-weight:900;line-height:1.2}
+.decision-ask{font-size:17.5px;color:var(--ink-2);margin:0 0 15px;line-height:1.7}
+.principle{display:flex;gap:11px;align-items:flex-start;background:linear-gradient(135deg,#fbf3e5,#f7ecdc);border:1px solid #e7d5b8;border-radius:14px;padding:12px 15px;margin-bottom:12px}
+.principle-tag{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#fff;background:var(--gold);border-radius:999px;padding:3px 9px;margin-top:2px;white-space:nowrap;letter-spacing:.04em}
+.principle p{margin:0;font-size:13.5px;color:#5b4a32;line-height:1.7}
+.scene-meta-row{display:flex;flex-wrap:wrap;gap:7px}
+.meta-chip{font-size:11.5px;color:var(--ink-2);background:rgba(255,255,255,.52);border:1px solid var(--line);border-radius:999px;padding:4px 11px;line-height:1.55}
+.meta-chip b{color:var(--accent);margin:0 2px}
+.options{display:grid;gap:13px}
+.option-card{width:100%;display:flex;gap:15px;text-align:left;background:var(--paper-2);border:1px solid var(--line);border-radius:18px;padding:19px 19px 17px;transition:transform .18s,box-shadow .18s,border-color .18s;position:relative;animation:rise .3s ease both}
+.option-card:nth-child(2){animation-delay:.045s}
+.option-card:nth-child(3){animation-delay:.09s}
+.option-card:hover{transform:translateY(-2px);border-color:#d3a08c;box-shadow:0 12px 26px rgba(80,48,22,.09)}
+.option-card.is-rec{border-color:#e2b9a8;background:linear-gradient(180deg,#fffaf3,#fbf4e9)}
+.option-card.is-selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(200,66,43,.16),0 12px 26px rgba(80,48,22,.1)}
+.option-letter{flex:0 0 36px;height:36px;border-radius:12px;background:#efe5d4;color:var(--ink);font-family:var(--serif);font-weight:900;font-size:17px;display:grid;place-items:center;line-height:1}
+.option-card.is-rec .option-letter{background:var(--accent);color:#fff}
+.option-body{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1}
+.option-top{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.option-title{font-family:var(--serif);font-size:18px;font-weight:900;line-height:1.35}
+.badge{font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:999px;padding:2px 8px;line-height:1.6}
+.badge-rec{background:var(--accent);color:#fff}
+.badge-sel{background:var(--teal);color:#fff}
+.option-dir{font-size:15px;color:var(--ink);line-height:1.7}
+.option-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:2px}
+.option-why,.option-cost{font-size:12.5px;line-height:1.65;color:var(--ink-2);background:rgba(255,255,255,.56);border:1px solid rgba(217,205,185,.7);border-radius:10px;padding:8px 10px}
+.option-why b,.option-cost b{display:block;font-size:10.5px;letter-spacing:.06em;color:var(--gold);margin-bottom:2px;font-weight:800}
+.option-cost b{color:var(--accent)}
+.custom-box{margin-top:17px;background:rgba(255,255,255,.42);border:1px dashed #cdbfa9;border-radius:16px;padding:15px 17px}
+.custom-head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:8px}
+.custom-label{font-weight:800;font-size:13.5px}
+.custom-hint{font-size:12px;color:var(--muted)}
+#custom-input{width:100%;border:1px solid var(--line);border-radius:11px;background:var(--paper-3);padding:10px 12px;font-size:14px;line-height:1.65;resize:vertical;min-height:62px}
+#custom-input:focus{outline:none;border-color:#d3a08c;box-shadow:0 0 0 3px rgba(200,66,43,.08)}
+.decision-foot{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:9px}
+.custom-warn{font-size:12px;color:var(--accent);font-weight:600}
+.decision-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:17px;flex-wrap:wrap}
+.nav-note{font-size:12.5px;color:var(--muted)}
+
+/* ---------- framework stage ---------- */
+.fw-topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.fw-topbar-note{font-size:12.5px;color:var(--muted)}
+.fw-hero{background:var(--paper-2);border:1px solid var(--line);border-radius:22px;padding:26px 28px;box-shadow:var(--shadow);margin-bottom:22px}
+.fw-hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.fw-theme-pill{font-size:12px;background:#f1e3cf;border:1px solid #e2cdb0;color:#6d512a;border-radius:999px;padding:4px 11px;font-weight:700;line-height:1.5}
+.title-field{display:flex;gap:10px;align-items:baseline;margin:15px 0 2px;flex-wrap:wrap}
+.title-field span{font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.08em;flex:0 0 auto}
+.title-field input{flex:1;min-width:200px;font-family:var(--serif);font-weight:900;font-size:clamp(22px,2.8vw,28px);border:0;border-bottom:1.5px dashed #cdbca4;background:transparent;padding:3px 2px 6px;border-radius:0;line-height:1.3}
+.title-field input:focus{outline:none;border-bottom-color:var(--accent)}
+.logline-block{margin-top:17px}
+.label{font-size:11.5px;letter-spacing:.12em;color:var(--gold);font-weight:800;margin-bottom:6px}
+.logline-block p{font-family:var(--serif);font-size:clamp(19px,2.3vw,24px);line-height:1.65;font-weight:700;margin:0;color:var(--ink)}
+.fw-two{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:19px}
+.mini-block{background:rgba(255,255,255,.5);border:1px solid var(--line);border-radius:14px;padding:13px 15px}
+.mini-block p{margin:0;font-size:14px;line-height:1.75;color:var(--ink-2)}
+.idea-mini p{font-family:var(--serif);font-weight:600;color:var(--ink)}
+.fw-disclaimer{margin-top:15px;font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:11px;line-height:1.7}
+.fw-section{margin:26px 0}
+.section-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:11px}
+.section-head h2{font-family:var(--serif);font-size:20px;margin:0;font-weight:900}
+.section-sub{font-size:12px;color:var(--muted)}
+.beat-list{display:grid;gap:8px}
+.beat-row{display:flex;gap:13px;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:12px 15px}
+.beat-no{font-family:var(--serif);font-weight:900;color:var(--accent);font-size:15px;flex:0 0 24px;line-height:1.7}
+.beat-text{font-size:14px;line-height:1.75;color:var(--ink);min-width:0}
+.beat-text b{display:block;font-size:11.5px;letter-spacing:.04em;color:var(--muted);margin-bottom:2px;font-weight:700}
+.four-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.four-card{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-width:0}
+.four-k{font-family:var(--serif);font-size:22px;font-weight:900;color:var(--accent);line-height:1;margin-bottom:7px}
+.four-card p{margin:0;font-size:13px;line-height:1.75;color:var(--ink-2)}
+.arc-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.arc-card{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:11px 12px;min-width:0}
+.arc-card:nth-child(3){border-color:#e2b9a8;background:#fff8ef}
+.arc-label{font-size:10.5px;letter-spacing:.05em;color:var(--gold);font-weight:800;margin-bottom:4px}
+.arc-card p{margin:0;font-size:12.5px;line-height:1.7;color:var(--ink-2)}
+.climax-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.climax-card{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;min-width:0}
+.climax-card p{margin:0;font-size:13.5px;line-height:1.75;color:var(--ink-2)}
+.scene-list{display:grid;gap:15px}
+.scene-card{display:flex;gap:13px;background:var(--paper-2);border:1px solid var(--line);border-radius:18px;padding:19px 19px 16px;box-shadow:0 3px 14px rgba(70,45,20,.04);min-width:0}
+.scene-rail{flex:0 0 34px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.scene-no{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:var(--ink);color:#f9f3e8;font-family:var(--serif);font-weight:900;font-size:13px;display:grid;place-items:center;line-height:1}
+.scene-line{flex:1;width:1px;background:linear-gradient(var(--line),transparent)}
+.scene-main{flex:1;min-width:0}
+.scene-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+.scene-kicker{font-size:11.5px;color:var(--accent);font-weight:800;letter-spacing:.04em;margin-bottom:3px}
+.scene-title{font-family:var(--serif);font-size:18px;font-weight:900;margin:0;line-height:1.4;word-break:break-word}
+.scene-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--ink-2);background:rgba(255,255,255,.5);white-space:nowrap;line-height:1.55}
+.tag-value{color:var(--accent);border-color:#e2b9a8;background:#fff6f0;font-weight:700;white-space:normal}
+.field{display:block;margin-top:10px}
+.field-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;font-weight:800;color:var(--ink-2);letter-spacing:.03em;margin-bottom:5px}
+.field-label em{font-style:normal;font-weight:500;color:var(--muted);font-size:11px}
+textarea.auto-grow{width:100%;display:block;border:1px solid var(--line);border-radius:11px;background:var(--paper-3);padding:10px 12px;font-size:14px;line-height:1.75;resize:vertical;overflow:hidden;min-height:44px}
+textarea.auto-grow:focus{outline:none;border-color:#d3a08c;box-shadow:0 0 0 3px rgba(200,66,43,.09);background:#fff}
+textarea.req-area{font-size:13.5px;color:var(--ink-2)}
+.scene-hook{margin-top:10px;font-size:13px;line-height:1.7;color:var(--ink-2);background:#f6efe2;border-radius:10px;padding:8px 12px;word-break:break-word}
+.scene-hook b{color:var(--gold);margin-right:8px;font-size:11.5px;letter-spacing:.05em}
+.scene-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:11px}
+.scene-why{font-size:11.5px;color:var(--muted);line-height:1.65;flex:1;min-width:180px}
+.scene-actions{display:flex;gap:7px;flex-wrap:wrap}
+.fw-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+
+/* ---------- handoff stage ---------- */
+.handoff-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-bottom:17px;flex-wrap:wrap}
+.section-title{font-family:var(--serif);font-size:clamp(24px,3vw,32px);font-weight:900;margin:6px 0 8px;line-height:1.25}
+.section-lead{color:var(--ink-2);font-size:14.5px;line-height:1.78;margin:0;max-width:690px}
+.words-box{display:flex;flex-direction:column;gap:3px;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:9px 14px}
+.words-box label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+.words-box input{width:140px;border:0;border-bottom:1px solid var(--line);background:transparent;font-family:var(--serif);font-weight:900;font-size:21px;padding:2px 0}
+.words-box input:focus{outline:none;border-bottom-color:var(--accent)}
+.handoff-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:13px}
+.handoff-meta{font-size:12px;color:var(--muted);margin-left:auto}
+.handoff-paper{background:var(--paper-3);border:1px solid var(--line);border-radius:18px;padding:25px 28px;box-shadow:var(--shadow)}
+.handoff-body{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--sans);font-size:13.5px;line-height:1.85;color:var(--ink-2);max-height:70vh;overflow:auto}
+
+/* ---------- footer, toast ---------- */
+.foot{max-width:1120px;margin:0 auto;padding:0 24px 34px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;line-height:1.7}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--ink);color:#fbf7ef;padding:10px 19px;border-radius:999px;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:90vw;text-align:center}
+#toast.is-show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .decide-layout{grid-template-columns:minmax(0,1fr)}
+  .sidebar{position:static;max-height:none;padding:15px 16px}
+  .timeline{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px;scrollbar-width:thin}
+  .timeline-item{flex:0 0 auto;width:auto;min-width:146px;border:1px solid var(--line);background:rgba(255,255,255,.45)}
+  .tl-pick{max-width:148px}
+  .four-grid{grid-template-columns:1fr 1fr}
+  .arc-grid{grid-template-columns:1fr 1fr}
+  .fw-two,.climax-grid{grid-template-columns:1fr}
+  .fw-hero{padding:22px 20px}
+  .scene-card{padding:17px 16px 15px}
+  .how-row{grid-template-columns:1fr}
+  .how-card{display:flex;gap:12px;align-items:baseline}
+  .how-no{flex:0 0 auto;font-size:15px}
+  .how-card b{font-size:13.5px}
+}
+@media (max-width:820px){
+  .topbar-inner{flex-wrap:wrap;padding:9px 16px;gap:8px 10px}
+  .brand-sub{display:none}
+  .stage-tabs{order:3;width:100%;margin-left:0;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  .stage-tabs::-webkit-scrollbar{display:none}
+  .stage-tab{flex:0 0 auto}
+  .save-status{display:none}
+  .top-actions{margin-left:auto}
+  .wrap{padding:22px 16px 52px}
+  .foot{padding:0 16px 28px}
+}
+@media (max-width:620px){
+  .optional-grid{grid-template-columns:1fr}
+  .idea-card{padding:17px 15px;border-radius:18px}
+  #idea-input{font-size:16.5px;padding:13px 14px}
+  .option-card{padding:15px 14px;gap:11px}
+  .option-letter{flex-basis:30px;height:30px;font-size:15px;border-radius:10px}
+  .option-title{font-size:16.5px}
+  .option-dir{font-size:14px}
+  .option-meta{grid-template-columns:1fr}
+  .scene-card{gap:9px;padding:15px 13px 13px;border-radius:16px}
+  .scene-rail{flex-basis:27px}
+  .scene-no{width:27px;height:27px;flex-basis:27px;font-size:11px}
+  .scene-title{font-size:16px}
+  .fw-hero{padding:19px 15px;border-radius:18px}
+  .fw-section{margin:21px 0}
+  .four-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .arc-grid{grid-template-columns:1fr 1fr;gap:7px}
+  .arc-card:last-child{grid-column:1 / -1}
+  .beat-row{padding:11px 12px}
+  .handoff-paper{padding:17px 14px}
+  .handoff-body{font-size:12.5px;padding:0}
+  .handoff-meta{margin-left:0;width:100%}
+  .fw-actions .btn{flex:1 1 auto}
+  .scene-actions{width:100%}
+  .scene-actions .btn{flex:1 1 auto}
+}
+
+/* ---------- print ---------- */
+@media print{
+  body{background:#fff !important}
+  .topbar,.foot,.no-print,#toast,.stage:not(.is-active){display:none !important}
+  .wrap{max-width:none;padding:0}
+  #stage-handoff{display:block !important;animation:none !important}
+  .handoff-head{margin-bottom:10px}
+  .handoff-head .kicker,.section-lead{display:none}
+  .section-title{font-size:18pt;margin:0}
+  .handoff-paper{border:0;box-shadow:none;background:#fff;padding:0;border-radius:0}
+  .handoff-body{max-height:none;overflow:visible;font-size:11pt;line-height:1.7;color:#000;white-space:pre-wrap}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-seal" aria-hidden="true">白</div>
+      <div class="brand-text">
+        <span class="brand-name">老白故事推演器</span>
+        <span class="brand-sub">先定框架，再交给更会写的模型</span>
+      </div>
+    </div>
+    <nav class="stage-tabs" aria-label="写作阶段">
+      <button type="button" class="stage-tab" data-stage="idea">1 点子</button>
+      <button type="button" class="stage-tab" data-stage="decide">2 逐步推演</button>
+      <button type="button" class="stage-tab" data-stage="framework">3 故事框架</button>
+      <button type="button" class="stage-tab" data-stage="handoff">4 交接模型</button>
+    </nav>
+    <div class="top-actions">
+      <span class="save-status" id="save-status">已自动保存在本机</span>
+      <button type="button" class="btn btn-ghost btn-small" id="new-project">新点子</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============ 1. IDEA ============ -->
+  <section id="stage-idea" class="stage">
+    <div class="idea-hero">
+      <div class="kicker">Story Architect · 离线故事推演</div>
+      <h1>给我一个点子，<br>我推荐下一步<em>怎么走</em>。</h1>
+      <p class="idea-lead">推演器内置老白故事课的写作原则：每一步给你 3 个剧情走向，你只需要选。选完 9 步，自动长成一个带“每场要求”的故事框架，再打包交给更会写正文的模型。</p>
+    </div>
+
+    <div class="idea-card">
+      <label class="idea-label" for="idea-input"><span>你的点子</span><small>一句话就够，越具体越好</small></label>
+      <textarea id="idea-input" rows="4" maxlength="300" placeholder="例如：一个外卖员捡到一张能预知死亡的古画……"></textarea>
+      <div class="idea-error" id="idea-error" role="alert" aria-live="polite"></div>
+      <div class="example-row" aria-label="示例点子">
+        <span class="hint">没想好？点一个试试：</span>
+        <button type="button" class="example-chip" data-example="0">悬疑奇幻 · 预知死亡的古画</button>
+        <button type="button" class="example-chip" data-example="1">家庭现实 · 假装上班的父亲</button>
+        <button type="button" class="example-chip" data-example="2">科幻爱情 · 删除记忆的护士</button>
+      </div>
+
+      <div class="idea-optional">
+        <div class="optional-title">可选：帮推演器认准主角和类型<span>不填也行，会自动识别</span></div>
+        <div class="optional-grid">
+          <label class="field-simple" for="protagonist-input"><span>主角称呼</span>
+            <input id="protagonist-input" type="text" maxlength="16" placeholder="如：外卖员老周（留空自动识别）" autocomplete="off"></label>
+          <label class="field-simple" for="genre-select"><span>题材类型</span>
+            <select id="genre-select">
+              <option value="">自动判断</option>
+              <option value="悬疑惊悚">悬疑惊悚</option>
+              <option value="奇幻冒险">奇幻冒险</option>
+              <option value="爱情">爱情</option>
+              <option value="校园成长">校园成长</option>
+              <option value="家庭现实">家庭现实</option>
+              <option value="犯罪动作">犯罪动作</option>
+              <option value="武侠古装">武侠古装</option>
+              <option value="科幻">科幻</option>
+              <option value="现实剧情">现实剧情</option>
+            </select></label>
+        </div>
+        <div class="idea-detected" id="idea-detected" hidden></div>
+      </div>
+
+      <div class="start-row">
+        <div class="start-note">总共 9 步推演，大约 3–5 分钟 · 不用注册 · 全部内容只存在这台电脑的浏览器里</div>
+        <button type="button" class="btn btn-primary btn-big" id="start-btn">开始推演 →</button>
+      </div>
+      <div class="resume-row" id="resume-row" hidden>
+        <span id="resume-text"></span>
+        <button type="button" class="btn btn-dark btn-small" id="resume-btn">继续上次</button>
+      </div>
+    </div>
+
+    <div class="how-row">
+      <div class="how-card"><span class="how-no">01</span><div><b>你给一个点子</b><p>一句话即可，推演器自动认出主角、类型和主题追问。</p></div></div>
+      <div class="how-card"><span class="how-no">02</span><div><b>每步选一个走向</b><p>按老白故事原则推荐 3 个下一步，附上“为什么推”和“接下来要付的代价”，也可以自己写。</p></div></div>
+      <div class="how-card"><span class="how-no">03</span><div><b>拿走故事交接包</b><p>九场大纲 + 每场必须完成的要求 + 伏笔/弧光/高潮，复制给更会写正文的模型。</p></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 2. DECIDE ============ -->
+  <section id="stage-decide" class="stage">
+    <div class="decide-layout">
+      <aside class="sidebar" id="decide-sidebar" aria-label="推演进度">
+        <div class="sidebar-kicker">你的点子</div>
+        <div class="side-idea" id="decide-idea"></div>
+        <div class="chips" id="decide-meta"></div>
+        <div class="side-progress-row"><span id="decide-progress">已完成 0 / 9 步</span><span>9 步推演</span></div>
+        <div class="bar"><i id="sidebar-bar" style="width:0%"></i></div>
+        <div class="timeline" id="timeline"></div>
+      </aside>
+      <div class="decision-main" id="decision-main"></div>
+    </div>
+  </section>
+
+  <!-- ============ 3. FRAMEWORK ============ -->
+  <section id="stage-framework" class="stage">
+    <div class="fw-body" id="fw-body"></div>
+  </section>
+
+  <!-- ============ 4. HANDOFF ============ -->
+  <section id="stage-handoff" class="stage">
+    <div class="handoff-head">
+      <div>
+        <div class="kicker">最后一步</div>
+        <h2 class="section-title">交接包：把框架交给更会写正文的模型</h2>
+        <p class="section-lead">下面这段可以直接整包粘给 Claude、GPT、Gemini 等模型，让它按框架写正文；也可以回到“故事框架”，在每张场景卡上点“复制本场提示词”，一场一场写。</p>
+      </div>
+      <div class="words-box no-print">
+        <label for="target-words">目标总字数</label>
+        <input id="target-words" type="number" min="1000" max="100000" step="500" value="8000" inputmode="numeric">
+      </div>
+    </div>
+    <div class="handoff-toolbar no-print">
+      <button type="button" class="btn btn-primary" id="copy-all">复制全部提示词</button>
+      <button type="button" class="btn btn-dark" id="download-md">下载 Markdown</button>
+      <button type="button" class="btn btn-ghost" id="print-md">打印 / 存为 PDF</button>
+      <button type="button" class="btn btn-ghost" data-go="framework">← 返回修改框架</button>
+      <span class="handoff-meta" id="handoff-meta"></span>
+    </div>
+    <div class="handoff-paper">
+      <pre id="handoff-preview" class="handoff-body" tabindex="0"></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>写作原则来自《老白故事课》25 节实战学习笔记 · 先让观众在乎，再把局面往下摁、往上拔。</span>
+  <span>纯本地离线运行 · 不调用 AI · 数据只保存在当前浏览器</span>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// __LOGIC_START__
+const STORE_KEY = 'laobai-story-pilot-v1';
+const SCENE_WEIGHTS = [8, 9, 11, 12, 13, 11, 12, 13, 11];
+
+const EXAMPLES = [
+  '一个外卖员捡到一张能预知死亡的古画',
+  '一个失业的父亲为了不让女儿知道自己离婚，每天假装去上班',
+  '一个能删除记忆的诊所护士，发现自己删过最爱的人'
+];
+
+const GENRES = [
+  { name: '悬疑惊悚', keys: ['死亡', '命案', '失踪', '凶', '尸', '侦探', '警察', '秘密', '预知', '诅咒', '鬼', '诡异', '遗书', '真相', '古画', '凶手', '案件', '绑架'] },
+  { name: '奇幻冒险', keys: ['魔法', '龙', '修仙', '穿越', '系统', '异能', '外星', '妖怪', '神仙', '法术', '秘境', '古画', '预知', '诅咒', '时空'] },
+  { name: '爱情', keys: ['爱', '恋', '喜欢', '暗恋', '告白', '分手', '前任', '重逢', '婚', '情人', '约会'] },
+  { name: '校园成长', keys: ['学校', '同学', '高考', '校园', '老师', '同桌', '宿舍', '青春', '考试', '转学'] },
+  { name: '家庭现实', keys: ['父亲', '母亲', '爸妈', '家人', '孩子', '女儿', '儿子', '外婆', '奶奶', '爷爷', '老家', '外卖', '打工', '上班', '房贷', '公司', '老板', '职场', '创业', '面试', '失业', '离婚', '婚姻'] },
+  { name: '犯罪动作', keys: ['抢劫', '杀', '黑帮', '诈骗', '卧底', '追捕', '越狱', '枪', '毒', '绑架', '犯罪'] },
+  { name: '武侠古装', keys: ['江湖', '剑', '侠', '王爷', '皇帝', '将军', '门派', '客栈', '刺客', '朝堂', '武林'] },
+  { name: '科幻', keys: ['飞船', '星球', '机器人', '人工智能', 'AI', '时间旅行', '实验室', '克隆', '太空', '信号', '记忆', '芯片', '未来', '虚拟'] }
+];
+const GENRE_NAMES = GENRES.map(g => g.name);
+const THEMES = {
+  '悬疑惊悚': ['真相的代价', '知情是否是一种诅咒', '面对恐惧时人如何选择'],
+  '奇幻冒险': ['欲望与代价', '规则之外的选择', '力量是否改变一个人'],
+  '爱情': ['爱与自我', '错过与挽回', '亲密关系里的诚实'],
+  '校园成长': ['成为自己', '合群的代价', '第一次独立选择'],
+  '家庭现实': ['尊严与生存', '理解与原谅', '家人的边界'],
+  '犯罪动作': ['选择与救赎', '正义的边界', '一次错误的连锁反应'],
+  '武侠古装': ['侠义与私心', '承诺的重量', '个人与规矩'],
+  '科幻': ['记忆与身份', '人性与规则', '技术的代价'],
+  '现实剧情': ['选择的代价', '关系里的真话', '重新开始']
+};
+const META_KEYS = ['inciting', 'goal', 'plan', 'belief', 'barrier', 'cost1', 'shift', 'act2', 'dark', 'choice', 'end'];
+const FALLBACK_CTX = {
+  inciting: '异常闯进了主角的生活',
+  goal: '解决眼前的麻烦',
+  plan: '主动行动',
+  belief: '只要我足够努力，就能把局面控制住',
+  barrier: '一股不允许主角改变现状的力量',
+  cost1: '主角为一个选择付出了意料之外的代价',
+  shift: '局面出现了意想不到的反转',
+  act2: '主角决定主动反击',
+  dark: '主角失去了最重要的依靠，被逼到退无可退',
+  choice: '主角做出主动而艰难的选择',
+  end: '故事停在新的价值上'
+};
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function shorten(idea) {
+  const t = String(idea || '').replace(/\s+/g, ' ').trim().replace(/[。.!！?？]+$/, '');
+  return t.length > 28 ? t.slice(0, 27) + '…' : t;
+}
+
+function detectGenres(idea) {
+  const scores = GENRES.map(g => ({ name: g.name, score: g.keys.reduce((n, k) => n + (idea.includes(k) ? k.length : 0), 0) }));
+  scores.sort((a, b) => b.score - a.score);
+  const top = scores.filter(x => x.score > 0).slice(0, 2).map(x => x.name);
+  return top.length ? top : ['现实剧情'];
+}
+
+function detectProtagonist(idea) {
+  const s = String(idea || '').replace(/\s+/g, '');
+  if (!s) return '主角';
+  const verbs = '捡到|捡了|发现|得到|收到|获得|继承|在|被|想|想要|为了|爱上|意外|穿越|回到|醒来|失去|被迫|决定|每天|靠|是|和|与|因|捡|遇|卷入|发明|欠|带着|养|开|经营|找到|看到|听见';
+  const tail = '(?=的|[，,。；;！!？?]|' + verbs + '|$)';
+  let m = s.match(new RegExp('(?:叫|名叫)([\\u4e00-\\u9fa5A-Za-z]{2,4}?)' + tail));
+  if (m) return m[1];
+  m = s.match(new RegExp('主角(?:是|叫)([\\u4e00-\\u9fa5A-Za-z]{2,4}?)' + tail));
+  if (m) return m[1];
+  const isGeneric = x => /^(?:故事|点子|一件事|事情|片段|这个|那个)$/.test(x);
+  const clean = p => p
+    .replace(/^(?:一个|一位|一名|有个|有个叫|讲述|关于|这是)+/, '')
+    .replace(/^(?:能|会|可以|拥有|天生|重生|穿越).+?的/, '')
+    .trim();
+  m = s.match(new RegExp('(?:一个|一位|一名|有个|有个叫|主角是?|讲述)([^，,。；;！!？?]{1,12}?)(?=' + verbs + ')'));
+  if (m) {
+    const p = clean(m[1]);
+    if (p.length >= 2 && !isGeneric(p)) return p;
+  }
+  const firstClause = (s.split(/[，,。；;！!？?]/)[0] || '').replace(/^(?:讲述|讲了?|说了?|这是|关于|讲)+/, '');
+  const clause = clean(firstClause);
+  if (!clause) return '主角';
+  const m2 = clause.match(new RegExp('^(.{1,12}?)(?=' + verbs + '|$)'));
+  if (m2) {
+    const p = clean(m2[1]);
+    if (p.length >= 2 && !isGeneric(p)) return p;
+  }
+  return (clause.length >= 2 && clause.length <= 12 && !isGeneric(clause)) ? clause : '主角';
+}
+
+function analyzeIdea(idea, opts) {
+  const text = String(idea || '').trim();
+  const o = opts || {};
+  const overrideGenre = o.genre && GENRE_NAMES.includes(o.genre) ? o.genre : '';
+  const genres = overrideGenre ? [overrideGenre] : detectGenres(text);
+  const primary = overrideGenre || genres[0];
+  const autoP = detectProtagonist(text);
+  const protagonist = (o.protagonist || '').trim() || autoP;
+  const themeOptions = THEMES[primary] || THEMES['现实剧情'];
+  return {
+    idea: text,
+    short: shorten(text),
+    protagonist,
+    protagonistAuto: autoP,
+    genres,
+    primaryGenre: primary,
+    theme: themeOptions[0],
+    themeOptions
+  };
+}
+
+function fill(tpl, ctx) {
+  return String(tpl).replace(/\{(\w+)\}/g, (m, k) => (ctx[k] !== undefined && ctx[k] !== null) ? String(ctx[k]) : '〔缺少设定〕');
+}
+
+function buildCtx(meta, hist, upto) {
+  const ctx = Object.assign({}, FALLBACK_CTX, {
+    P: (meta && meta.protagonist) || '主角',
+    short: (meta && meta.short) || '这个点子',
+    theme: (meta && meta.theme) || '选择的代价'
+  });
+  const list = Array.isArray(hist) ? hist : [];
+  const n = Math.min(upto == null ? list.length : upto, list.length);
+  for (let i = 0; i < n; i++) {
+    const o = list[i] && list[i].option;
+    if (!o || o.custom) continue;
+    META_KEYS.forEach(k => { if (typeof o[k] === 'string' && o[k]) ctx[k] = o[k]; });
+  }
+  return ctx;
+}
+
+const SCENES = [
+  {
+    name: '开场激励', beat: '第一拍 · 起', fn: '打破日常，抛出钩子', vf: '日常安全', vt: '异常逼近',
+    ask: '你点子里最反常的那件事，准备怎么闯进主角的生活？',
+    principle: '开场先让人看见主角值得在乎，再让局面动起来。异常要具体发生，不要先讲设定。',
+    req: [
+      '开场 300 字内，让「{short}」以具体事件出现，不要先讲背景设定。',
+      '给{P}一个让人愿意跟下去的讨喜点：能力、善意、幽默或明显弱点，至少占一样。',
+      '本场结束前，{P}必须对异常做出反应，不能只当旁观者。',
+      '视角贴着主角写，只交代读者当下必须知道的信息。'
+    ],
+    options: [
+      {
+        id: 'personal', title: '先找上主角最在乎的人',
+        inciting: '异常先找上了{P}最在乎的人',
+        dir: '异常第一次出现，就落在{P}最在乎的人身上，TA没法装作没看见。',
+        why: '把“设定”变成“主角的麻烦”，观众立刻知道TA为什么要行动。',
+        cost: '第一场结束前必须让主角做出一个反应，哪怕是否认或隐瞒。',
+        synopsis: '{P}原本过着普通的一天，异常却先找上了TA最在乎的人：「{short}」第一次以具体而近身的方式发生。{P}想把它当成巧合，但事情没有停下。',
+        hook: '{P}发现，异常留下的下一个标记，指向了TA自己。'
+      },
+      {
+        id: 'routine', title: '从主角的日常里长出来',
+        inciting: '异常伪装成日常里的一件小事，找上了{P}',
+        dir: '异常先伪装成一件普通小事，混在{P}的工作和生活里出现。',
+        why: '日常细节让设定落地，后面的失控也更有反差。',
+        cost: '必须在第一场埋下至少一个“不对劲”的细节，并在结尾把它放大。',
+        synopsis: '{P}在再普通不过的日常里，撞见了一件说不通的小事：「{short}」的痕迹第一次出现。TA起初没当回事，直到这件小事开始重复，并且一次比一次过分。',
+        hook: '那件“小事”第二次出现时，带上了只有{P}才看得懂的恶意。'
+      },
+      {
+        id: 'public', title: '当众炸开，逼主角表态',
+        inciting: '异常在公开场合炸开，把{P}推到所有人面前',
+        dir: '异常在公开场合发生，所有人都看见了，{P}被推到台前。',
+        why: '公开事件自带压力和围观者，钩子强，主角也更容易被卷进去。',
+        cost: '注意别让围观者抢走主角的主动权，TA必须当场做一个选择。',
+        synopsis: '{P}还来不及弄清楚发生了什么，「{short}」就在众目睽睽之下炸开。所有人都看向TA，有人把解决问题的目光，或者怀疑的目光，落在了TA身上。',
+        hook: '众目睽睽之下，{P}说了一句自己都后悔的话。'
+      }
+    ]
+  },
+  {
+    name: '目标与第一步', beat: '第一拍 · 起', fn: '主角主动入局', vf: '被动承受', vt: '主动选择',
+    ask: '主角必须主动选一次。TA决定怎么面对眼前这件事？',
+    principle: '主动选择的主角才让人愿意跟。目标要具体到能变成一个动作、一个对象，后面加码才有力量。',
+    req: [
+      '让{P}主动做一个选择：{goal}。目标要具体到能拍成一个动作或一个对象。',
+      '本场第一次展示{P}的行动能力或机灵，让观众愿意继续押注TA。',
+      '阻力初露端倪即可，不要一次讲清全部规则。'
+    ],
+    options: [
+      {
+        id: 'act_now', title: '立刻行动，先保住眼前的人/事',
+        goal: '抢在坏事发生前，保住眼前最紧迫的那个人或那件事',
+        plan: '正面介入',
+        belief: '只要我马上做点什么，就不会再有人因我受伤。',
+        dir: '{P}不再等，直接冲着最紧迫的目标去。',
+        why: '主动行动的主角才让人愿意跟；目标越具体，后面加码越有力量。',
+        cost: '第一次行动不能完全成功，必须暴露一个更大的问题。',
+        synopsis: '{P}没有再等，决定立刻行动：TA要抢在事情变坏之前，{goal}。第一步看似有效，却让TA撞上了真正的阻力：{barrier}。',
+        hook: '{P}以为自己在救人，却发现自己刚把另一个人推进了局里。'
+      },
+      {
+        id: 'verify', title: '先瞒下来，私下验证/利用',
+        goal: '先弄清点子背后的规则，再决定怎么用',
+        plan: '隐瞒并试探',
+        belief: '在弄清所有规则之前，谁都不能信。',
+        dir: '{P}把秘密瞒下来，决定先自己摸清门道。',
+        why: '信息差是悬念的燃料；隐瞒本身也会成为后面要还的债。',
+        cost: '隐瞒必须付出代价：至少让一个在乎的人因为被蒙在鼓里而受伤。',
+        synopsis: '{P}选择先不声张，独自摸清「{short}」背后的规则。TA在试探中得到一点甜头，也第一次发现：{barrier}正在盯着TA。',
+        hook: '{P}以为没人知道，却在自己留下的痕迹里，看见了一只不属于TA的手。'
+      },
+      {
+        id: 'ask_help', title: '找一个不该找的人帮忙',
+        goal: '借别人的力，解决眼前的麻烦',
+        plan: '结盟求助',
+        belief: '我一个人扛不住，必须有人站在我这边。',
+        dir: '{P}一个人扛不住，向一个不完全可信的人开了口。',
+        why: '关系立刻进场：帮手可以变成盟友，也可以是埋着的隐患。',
+        cost: '这个帮手必须有自己的算盘，后面要因此让主角吃一次亏。',
+        synopsis: '{P}一个人扛不住，决定向一个不完全可信的人求助。对方答应得比想象中爽快，却提出了条件；与此同时，{barrier}也进了局。',
+        hook: '对方答应帮忙时提了一个小条件，{P}没多想就点了头。'
+      }
+    ]
+  },
+  {
+    name: '阻碍登场', beat: '第二拍 · 承', fn: '目标撞上硬墙', vf: '以为能成', vt: '撞上硬墙',
+    ask: '谁，或者什么，来顶住主角的目标？',
+    principle: '阻碍要直接顶住主角的目标，最好打在他最在乎或最害怕的地方；对手/规则要有自己的道理。',
+    req: [
+      '本场让阻碍真正上场：{barrier}。',
+      '阻碍要直接顶住{P}刚选的目标，让TA第一次付出代价或被迫改道。',
+      '给阻碍者或规则一个站得住的理由，避免脸谱化反派。'
+    ],
+    options: [
+      {
+        id: 'system', title: '规则/机构的冷面执行者',
+        barrier: '一套不许{P}插手的规则，以及执行它的人',
+        dir: '规则和执行者冷冷挡在{P}面前：不行，代价你付不起。',
+        why: '外部阻碍清晰、可对抗，能逼主角动脑子，而不是干等。',
+        cost: '执行者必须有自己站得住的道理，不能写成纯坏人。',
+        synopsis: '{P}刚朝目标迈出一步，就撞上了一堵明晃晃的墙：{barrier}。对方没有商量余地，只丢给TA一句话——再往前，代价你付不起。',
+        hook: '执行者临走前补了一句：“你以为只有你一个人在查？”'
+      },
+      {
+        id: 'loved', title: '最亲近的人，以爱之名挡住TA',
+        barrier: '最亲近的人以爱之名拦住{P}，还瞒着关键信息',
+        dir: '最不想拦TA的人，恰恰在拖住TA。',
+        why: '情感阻碍比外部打斗更扎心，能同时逼出人物弧光。',
+        cost: '别把亲人写成工具人，要写出TA反对的真实理由。',
+        synopsis: '{P}刚朝目标迈出一步，却被最亲近的人拦住了：{barrier}。对方口口声声是为TA好，可{P}发现，这个人隐瞒的东西比说出口的多。',
+        hook: '最亲近的人转身时，口袋里掉出了一样不该出现在这里的东西。'
+      },
+      {
+        id: 'mirror', title: '一个懂行、想要同一样东西的竞争者',
+        barrier: '一个共享秘密、想要同一样东西的竞争者，抢先出手',
+        dir: '{P}刚摸到门道，就发现有人比TA更懂、也更早出手。',
+        why: '镜像对手是加速器：他做什么，就照出主角不敢做的选择。',
+        cost: '对手不能只抢东西，价值观必须和主角相反。',
+        synopsis: '{P}刚摸到门道，就发现有人比TA更懂、也更早出手：{barrier}。对方不急着赢，反而像在等{P}犯错。',
+        hook: '对手留下一句“你也会走到这一步的”，像是预告。'
+      }
+    ]
+  },
+  {
+    name: '代价加码', beat: '第二拍 · 承', fn: '行动反噬，局面往下摁', vf: '局面可控', vt: '代价反噬',
+    ask: '主角的第一次行动，怎么反过来咬TA一口？',
+    principle: '局面往下摁：行动必须带来代价和更大的麻烦，而且这个后果要由前面的选择自然导致，不能用巧合糊弄。',
+    req: [
+      '把局面往下摁：让{P}的第一次行动反噬，代价落到TA自己或最在乎的人身上。',
+      '代价必须由前面的选择自然导致，不要用巧合或天降新角色制造麻烦。',
+      '本场结束时，{P}的目标没有变容易，反而更贵、更急或更危险。'
+    ],
+    options: [
+      {
+        id: 'backfire', title: '帮了倒忙：越想救，越出事',
+        cost1: '{P}的行动直接导致目标对象或无辜者受伤、陷入更大的危险',
+        dir: '越想救，越出事：{P}做对的事，却换来最坏的结果。',
+        why: '行动反噬把“外部冲突”和“内疚”绑在一起，代价立刻变私人。',
+        cost: '这个后果必须由主角前面的选择直接导致，不能靠巧合。',
+        synopsis: '{P}以为自己终于做对了一次，行动却反噬回来：{cost1}。TA第一次怀疑，自己是不是从一开始就错了。',
+        hook: '被卷进来的人看着{P}，问了一句：“你为什么要来？”'
+      },
+      {
+        id: 'exposed', title: '秘密被对手抓住，软肋曝光',
+        cost1: '{P}最想藏的东西被对手捏在手里，成了要挟的把柄',
+        dir: '对手没有立刻打倒{P}，而是拿走了TA最怕失去的东西。',
+        why: '把弱点变成筹码，主角后面每一步都带着顾忌，张力更持久。',
+        cost: '对手提的条件要具体，不能只是“你等着”。',
+        synopsis: '对手没有急着打倒{P}，而是精准地拿住了TA的软肋：{cost1}。对方开出一个条件，逼TA往后退。',
+        hook: '对手把那样东西推到{P}面前：“照我说的做，它还能留在你手里。”'
+      },
+      {
+        id: 'deadline', title: '规则收紧，倒计时开始',
+        cost1: '一个明确期限压到{P}头上，时间不再站在TA这边',
+        dir: '原本可以慢慢来，现在必须在某个时刻前做成，否则全盘皆输。',
+        why: '倒计时压缩空间，让每一个选择都变得昂贵。',
+        cost: '期限要具体可见（几天/几次/某一天），后面要反复被提起。',
+        synopsis: '{P}原本以为还有时间，规则却突然收紧：{cost1}。沙漏被倒过来，TA每犹豫一次，就少一次机会。',
+        hook: '深夜，倒计时的最后一天突然被划掉了一格。'
+      }
+    ]
+  },
+  {
+    name: '中点反转', beat: '第三拍 · 转', fn: '重新理解局面', vf: '以为看清', vt: '重新翻盘',
+    ask: '故事走到一半，用什么反转重写主角对局面的理解？',
+    principle: '中点要让主角和观众同时“啊？”一声：假胜利、真相反转，或目标本身出了问题。中点后局面要更糟或更复杂。',
+    req: [
+      '中点必须重写局面：让{P}和读者同时发现“事情不是刚才以为的那样”。',
+      '反转要公平：至少回扣前四场里埋过的一个细节，不能凭空翻盘。',
+      '中点之后局面要更糟或更复杂，不能回到原样。',
+      '给主角一个新的认知或新的筹码，为下一场主动反击做准备。'
+    ],
+    options: [
+      {
+        id: 'false_win', title: '假胜利：赢了半步，踩进更大的局',
+        shift: '{P}终于拿到想要的一小部分，却发现那只是对手故意让给TA的',
+        dir: '先给糖再收网：{P}赢了半步，却踩进更大的局。',
+        why: '先给糖再收网，比一路挨打更有落差；中点后的局面必须更糟。',
+        cost: '胜利必须是主角靠行动换来的，不能是白捡。',
+        synopsis: '{P}终于赢了一次，拿到了想要的东西的一小部分。可还没等TA松口气，真相就露了头：{shift}。',
+        hook: '庆功的话还没说完，{P}就在胜利的细节里看见了对手的记号。'
+      },
+      {
+        id: 'truth', title: '真相反转：对手不是敌人，目标有问题',
+        shift: '{P}发现一直阻碍自己的人，其实在阻止一场更大的灾难；真正的问题出在目标上',
+        dir: '真相反转：对手不是敌人，{P}拼命想要的东西本身有问题。',
+        why: '反转主题，把故事从“能不能做到”推进到“值不值得做”。',
+        cost: '真相要公平，前面至少埋过两条线索，不能凭空翻盘。',
+        synopsis: '{P}顺着一条不起眼的线索查下去，却翻出了完全不同的真相：{shift}。TA第一次开始怀疑，自己拼命想要的东西，会不会才是祸根。',
+        hook: '对手没有否认，只说：“现在你知道了，还来得及停手吗？”'
+      },
+      {
+        id: 'identity', title: '身份反转：问题绕回主角自己',
+        shift: '{P}发现异常与自己脱不了干系：TA不只是受害者，也是源头之一',
+        dir: '身份反转：问题绕回{P}自己，这场麻烦可能是TA自己招来的。',
+        why: '把外部冲突拧成内在拷问，中心问题开始咬住主角的灵魂。',
+        cost: '身份反转需要前文至少一处可回看的伏笔（一个习惯、旧物、失忆片段）。',
+        synopsis: '{P}追查到最后，却发现线索绕回了自己身上：{shift}。TA一直以为自己是撞上麻烦的人，现在才明白，自己也是麻烦的一部分。',
+        hook: '{P}在旧物或旧记录里看见了自己的名字，日期却早于一切开始的时候。'
+      }
+    ]
+  },
+  {
+    name: '反击与裂缝', beat: '第四拍 · 压', fn: '主动反击，暴露软肋', vf: '被动挨打', vt: '主动反击',
+    ask: '中点之后，主角决定反击。这一步用什么方式让TA离目标更近、也更孤独？',
+    principle: '中点是新行动的起点。主角要用新理解去反击，同时暴露更大的弱点或关系裂缝，别让TA轻松翻盘。',
+    req: [
+      '让{P}带着中点得到的新认知主动反击：{act2}。',
+      '反击要初见成效，让读者看到希望；同时暴露{P}的软肋或关系裂缝。',
+      '让关系替主题说话：本场至少有一场正面交锋的对话，台词带潜台词，别把心里话全说出来。'
+    ],
+    options: [
+      {
+        id: 'new_plan', title: '将计就计：利用对手的局反设一局',
+        act2: '假装接受对手布下的局，将计就计反设一局',
+        dir: '{P}第一次不再被动，开始用对手的规则反击。',
+        why: '主角用脑子翻盘最讨喜，也证明TA在中点真的学到了东西。',
+        cost: '计划里必须留一个漏洞，漏洞来自主角的旧信念或情感软肋。',
+        synopsis: '{P}不再逃，决定{act2}。TA第一次看起来和对手站在同一张牌桌上，只有读者知道，TA在等一个翻面的时机。',
+        hook: '计划进行得异常顺利，顺利到{P}最在乎的人突然出现在不该出现的地方。'
+      },
+      {
+        id: 'confession', title: '摊牌/坦白：向最在乎的人说出真相',
+        act2: '不再隐瞒，向最在乎的人摊牌，逼对方站队',
+        dir: '秘密被{P}自己揭开，关系被迫面对最真实的问题。',
+        why: '把信息差转成情感对决，能同时推进人物弧光和主题。',
+        cost: '坦白不能换来轻松和解，必须让关系更紧张或暴露新的分歧。',
+        synopsis: '{P}决定不再一个人扛，向最在乎的人摊牌，{act2}。对方听完没有立刻回答，而{P}也第一次听见了对方版本的真相。',
+        hook: '最亲近的人问：“你告诉我这些，是想让我帮你，还是想让我原谅你？”'
+      },
+      {
+        id: 'sacrifice', title: '先斩后奏：拿自己当筹码',
+        act2: '瞒着所有人，拿自己最重要的东西做交换，换一次接近目标的机会',
+        dir: '{P}把自己押上赌桌，没有给自己留退路。',
+        why: '主动牺牲让代价看得见，也为高潮的选择做铺垫。',
+        cost: '必须明确TA押上的是什么、输了会失去什么。',
+        synopsis: '{P}没有告诉任何人，独自{act2}。TA把自己最值钱的东西推到了桌子中央，换来一次靠近目标的机会。',
+        hook: '交换完成的那一刻，{P}才发现协议上还有一条自己没看清的小字。'
+      }
+    ]
+  },
+  {
+    name: '至暗时刻', beat: '第四拍 · 压', fn: '摁到最低点', vf: '还有退路', vt: '无路可退',
+    ask: '主角最疼的一刀，从哪里来？',
+    principle: '把局面往下摁到底：让主角失去依靠、被迫选择，但不能靠天降巧合收场。先让读者心疼，再谈TA要不要站起来。',
+    req: [
+      '把{P}摁到最低点：{dark}。',
+      '这是全篇最疼的一场，先让读者心疼，再谈主角要不要站起来；不要安排天降救兵。',
+      '失去或两难必须由前面的选择累积而来，给读者回看前文的落点。',
+      '本场结尾留一个极小的、但真实的转机或选择苗头。'
+    ],
+    options: [
+      {
+        id: 'lose_person', title: '最在乎的人/东西，因TA的选择而失去',
+        dark: '{P}最想保护的人或东西，因为TA前面的选择离开、受伤或被夺走',
+        dir: '最疼的一刀来自最在乎的地方：{P}终于付出了最不想付的代价。',
+        why: '高潮前先让观众心疼主角，TA最后的站起来才有分量。',
+        cost: '失去要由前面的选择自然导致，别安排反派突然发疯。',
+        synopsis: '{P}以为自己已经付出了足够多，最疼的一刀却刚刚落下：{dark}。TA终于被压垮，连“我是不是一开始就错了”都问不出口。',
+        hook: '{P}独自坐在空下来的地方，听见了那个已经不会再响起的声音。'
+      },
+      {
+        id: 'impossible', title: '两难逼到眼前：怎么选都是输',
+        dark: '{P}被逼在“救这个还是救那个”之间做选择，无论怎么选都要辜负一方',
+        dir: '两难逼到眼前：{P}怎么选都是输。',
+        why: '两难选择能逼出主角的真实价值观，也把主题推到台前。',
+        cost: '两个选项都要有分量，不能有一个明显是错的。',
+        synopsis: '{P}被按在墙上，面前摆着一个没有正确答案的选择：{dark}。不管选哪边，TA都要亲手辜负一个同样重要的人。',
+        hook: '倒计时在响，两边都在叫{P}的名字，TA的手停在半空。'
+      },
+      {
+        id: 'public_fail', title: '当众失败/被所有人否定',
+        dark: '{P}最后的底牌被当众揭穿，盟友离开、围观者倒戈，TA成了笑话',
+        dir: '当众失败：{P}输得很难看，连继续下去的尊严都快没了。',
+        why: '公开羞辱把内外压力拉满，也逼主角回答“没人相信你时还要不要做”。',
+        cost: '让背叛或倒戈有原因，最好前面已经出现裂缝。',
+        synopsis: '{P}最后的底牌被当众掀开：{dark}。刚才还站在TA身边的人，一个接一个移开了目光。',
+        hook: '人群散尽后，{P}一个人站在原处，捡起了地上被踩皱的东西。'
+      }
+    ]
+  },
+  {
+    name: '高潮选择', beat: '第五拍 · 合', fn: '主动选择，三层同爆', vf: '被动应付', vt: '主动选择',
+    ask: '最后一刻，主角拿什么去赢——或者去承担？',
+    principle: '高潮是主角主动选择的结果，事件、情感、精神三层同时爆；靠前文伏笔，不靠新外挂。主题要落在一个具体动作或代价上，不靠旁白讲道理。',
+    req: [
+      '高潮由{P}主动选择推进：{choice}。必须让事件、情感、精神三层同时爆发。',
+      '解决方式只能来自主角前文的选择、成长和伏笔，不能靠新出现的人、能力或巧合。',
+      '对手或阻碍必须最后一次反扑，把压力给足，再被主角的选择正面回应。',
+      '把主题落在一个具体动作或代价上，不要靠旁白讲道理。'
+    ],
+    options: [
+      {
+        id: 'pay_price', title: '用最舍不得的东西，换最后一次机会',
+        choice: '主动交出自己最舍不得的东西，换取解决中心问题的机会',
+        dir: '{P}不再找捷径，用最舍不得的东西做代价，和对手正面了结。',
+        why: '主动牺牲让价值翻转可见：从“想得到”变成“愿意失去”。',
+        cost: '牺牲必须真的发生，不能假牺牲；高潮不能靠新出现的人或能力救命。',
+        synopsis: '最后一刻，{P}没有再找捷径，而是选择{choice}。TA把自己最舍不得的东西放上赌桌，只为了把这件事彻底了结。',
+        hook: '{P}伸手去拿那样东西时，手第一次没有抖。'
+      },
+      {
+        id: 'expose_truth', title: '当众揭穿：用真相把所有人的选择摆上桌',
+        choice: '在所有人面前揭开真相，逼每个相关的人当众表态',
+        dir: '{P}把对手最想藏的真相摊开，让局面再也回不到从前。',
+        why: '取回主动权，把私人冲突升级成公开的价值对决。',
+        cost: '真相必须由主角自己交出去，不能靠别人替TA说；对手要最后一次反扑。',
+        synopsis: '最后一刻，{P}选择{choice}。TA没有再给对手留暗箱操作的空间，把一切摆到了所有人面前。',
+        hook: '真相落地的一瞬间，最先慌乱的，却是一个{P}没想到的人。'
+      },
+      {
+        id: 'let_go', title: '放手：承认错了，换一种方式赢',
+        choice: '放下原来的执念，保护比目标更重要的东西，重新定义“赢”',
+        dir: '{P}没有按原来的方式赢：TA放下执念，做出和开头相反的选择。',
+        why: '最强的弧光不是打赢别人，而是打败旧的自己，结局会更有余味。',
+        cost: '放手不等于放弃叙事，必须用一个具体行动证明新选择，而不是说教。',
+        synopsis: '最后一刻，{P}做出了一个和开头完全相反的选择：{choice}。TA没有去抢那个曾经最想要的结果，而是转身护住了另一样东西。',
+        hook: '{P}松手的那一刻，对手脸上的表情，比被打败还要难看。'
+      }
+    ]
+  },
+  {
+    name: '结局落点', beat: '第五拍 · 合', fn: '回答中心问题，留下余味', vf: '旧状态', vt: '新状态',
+    ask: '最后一场，故事停在什么价值上？',
+    principle: '结局回答中心问题：主角从开头走到现在，哪一件事真的变了？留一点余味，别解释主题。',
+    req: [
+      '收束中心问题：{P}从开场到现在，到底哪一件事真的变了？用行动或画面回答。',
+      '落点：{end}。既兑现类型期待，也保留一点余味。',
+      '不要再开新支线、新设定或新麻烦；只回收前面最重要的伏笔和关系。',
+      '最后一句或最后一个画面落在具体细节上，不要总结主题、不要升华说教。'
+    ],
+    options: [
+      {
+        id: 'costly_yes', title: '得偿所愿，但带着代价生活',
+        end: '{P}达成了目标，却永远带着这一路失去的东西继续生活',
+        dir: '得偿所愿，但带着代价生活：目标完成了，人已经不是开场那个人。',
+        why: '“赢但有代价”最稳，既兑现类型期待，也留下余味。',
+        cost: '别用大团圆抹掉代价，也别用旁白总结道理。',
+        synopsis: '事情终于落定，{P}得到了最初想要的结果，却永远带着这一路失去的东西继续生活：{end}。结尾没有欢呼，只有一个和开场呼应、却意味完全不同的日常动作。',
+        hook: '{P}回到最初的地方，做了和开场同一个动作——这一次，TA没有回头。'
+      },
+      {
+        id: 'lost_and_grew', title: '没能如愿，却完成了更重要的翻转',
+        end: '{P}最终没有得到最初想要的目标，却守住了更重要的东西，也放下了旧执念',
+        dir: '没能如愿，却完成了更重要的翻转：读者以为TA输了，TA却真正变了。',
+        why: '价值翻转最明显，人物弧光完整，适合成长或现实向。',
+        cost: '要让“失去”真实地痛，不能为了升华而让代价变轻。',
+        synopsis: '{P}最终没能得到最初想要的东西，却守住了更重要的东西：{end}。TA第一次觉得，输也可以是一种回答。',
+        hook: '{P}把最初执着的那样东西留在原地，转身走进了新的日常。'
+      },
+      {
+        id: 'echo', title: '开放式余味：问题留给读者',
+        end: '{P}做出了选择，但结果没有完全揭晓；最后一个画面把中心问题留给读者',
+        dir: '开放式余味：主要冲突已经解决，只把一个问题留给读者。',
+        why: '余味强，适合短篇或文艺向；前提是主要冲突已在高潮解决。',
+        cost: '只能留一个问题没答，不能把高潮该解决的事也拖着。',
+        synopsis: '{P}做出了自己的选择，故事没有把结果全部说尽：{end}。最后一个画面停在一个意味深长的细节上，让人忍不住去想“后来呢”。',
+        hook: '镜头停在那扇半开的门上，屋里传来一声很轻的响动。'
+      }
+    ]
+  }
+];
+
+const REC_MAPS = [
+  () => 'personal',
+  prev => ({ personal: 'act_now', routine: 'verify', public: 'ask_help' }[prev] || 'act_now'),
+  prev => ({ act_now: 'system', verify: 'loved', ask_help: 'mirror' }[prev] || 'system'),
+  prev => ({ act_now: 'backfire', verify: 'exposed', ask_help: 'deadline' }[prev] || 'backfire'),
+  prev => ({ backfire: 'identity', exposed: 'false_win', deadline: 'truth' }[prev] || 'truth'),
+  prev => ({ false_win: 'new_plan', truth: 'confession', identity: 'sacrifice' }[prev] || 'new_plan'),
+  prev => ({ new_plan: 'public_fail', confession: 'impossible', sacrifice: 'lose_person' }[prev] || 'public_fail'),
+  prev => ({ lose_person: 'let_go', impossible: 'pay_price', public_fail: 'expose_truth' }[prev] || 'pay_price'),
+  prev => ({ pay_price: 'costly_yes', expose_truth: 'echo', let_go: 'lost_and_grew' }[prev] || 'costly_yes')
+];
+
+function optionsFor(idx, meta, hist) {
+  const sc = SCENES[idx];
+  const base = buildCtx(meta, hist, idx);
+  return sc.options.map(raw => {
+    const local = Object.assign({}, base);
+    META_KEYS.forEach(k => { if (typeof raw[k] === 'string' && raw[k]) local[k] = fill(raw[k], base); });
+    const opt = { id: raw.id };
+    ['title', 'dir', 'why', 'cost', 'synopsis', 'hook'].concat(META_KEYS).forEach(k => {
+      if (typeof raw[k] === 'string') opt[k] = fill(raw[k], local);
+    });
+    return opt;
+  });
+}
+
+function recommendedIdFor(idx, hist) {
+  const prev = idx > 0 && hist[idx - 1] ? hist[idx - 1].id : '';
+  return REC_MAPS[idx](prev);
+}
+
+function makeCustomOption(text) {
+  const t = String(text || '').trim();
+  return {
+    id: 'custom', custom: true, title: '自定义走向',
+    dir: t, hook: t, synopsis: t,
+    why: '这是你亲自定下的方向；推演器按它继续往后推荐。',
+    cost: '',
+    req: '按你写的自定义走向展开，确保本场局面发生明确的价值翻转，并在结尾留下钩子。'
+  };
+}
+
+function wordPlan(total) {
+  const t = Math.max(1000, Math.round(Number(total) || 8000));
+  const centers = SCENE_WEIGHTS.map(w => Math.max(50, Math.round(t * w / 100 / 10) * 10));
+  return centers.map(c => {
+    const lo = Math.max(50, Math.round(c * 0.85 / 10) * 10);
+    const hi = Math.round(c * 1.15 / 10) * 10;
+    return { center: c, range: '约 ' + lo + '–' + hi + ' 字' };
+  });
+}
+
+function frameworkScenes(state) {
+  const meta = state.meta, hist = state.history;
+  const ctx = buildCtx(meta, hist, 9);
+  const words = wordPlan(state.targetWords || 8000);
+  return SCENES.map((sc, i) => {
+    const entry = hist[i];
+    const opt = (entry && entry.option) || {};
+    const baseReqs = sc.req.map(r => fill(r, ctx));
+    const extra = opt.cost ? [opt.cost] : (opt.req ? [opt.req] : []);
+    const defaultReqs = baseReqs.concat(extra);
+    let outline = opt.synopsis || opt.dir || '';
+    let reqs = defaultReqs.slice();
+    const ed = state.edits && state.edits[i];
+    if (ed && typeof ed.outline === 'string' && ed.outline.trim()) outline = ed.outline.trim();
+    if (ed && typeof ed.req === 'string' && ed.req.trim()) {
+      const parsed = ed.req.split(/\r?\n/)
+        .map(x => x.replace(/^\s*(?:[·•\-*]|\d+[.、)])\s*/, '').trim())
+        .filter(Boolean);
+      if (parsed.length) reqs = parsed;
+    }
+    return {
+      idx: i, no: '第' + (i + 1) + '场', name: sc.name, beat: sc.beat, fn: sc.fn, vf: sc.vf, vt: sc.vt,
+      optionTitle: opt.title || '未选择',
+      dir: opt.dir || '', synopsis: opt.synopsis || opt.dir || '',
+      hook: opt.hook || opt.dir || '', why: opt.why || '', cost: opt.cost || opt.req || '',
+      outline, reqs, defaultReqs,
+      words: words[i].center, range: words[i].range, weight: SCENE_WEIGHTS[i]
+    };
+  });
+}
+
+function buildFramework(state) {
+  const meta = state.meta, hist = state.history;
+  const ctx = buildCtx(meta, hist, 9);
+  const scenes = frameworkScenes(state);
+  const P = meta.protagonist;
+  const title = (state.title || '').trim() || ('《' + P + '的故事》');
+  const logline = '当「' + meta.short + '」闯进' + P + '的生活，TA只想' + ctx.goal + '，却发现' + ctx.barrier + '；退无可退时，TA选择' + ctx.choice + '，并为此付出了代价。';
+  const question = '当「' + meta.short + '」发生，一个普通人为了' + ctx.goal + '，愿意付出多大代价、变成什么样的人？';
+  const d = i => scenes[i].dir;
+  const spine = [
+    { label: '第一拍 · 起', sub: '第1–2场｜日常与激励', text: d(0) + d(1) },
+    { label: '第二拍 · 承', sub: '第3–4场｜阻碍与代价', text: d(2) + d(3) },
+    { label: '第三拍 · 转', sub: '第5场｜中点重写', text: d(4) },
+    { label: '第四拍 · 压', sub: '第6–7场｜反击与至暗', text: d(5) + d(6) },
+    { label: '第五拍 · 合', sub: '第8–9场｜选择与落点', text: d(7) + d(8) }
+  ];
+  const four = [
+    { k: '起', text: P + '原以为日子会照旧，直到' + ctx.inciting + '。' },
+    { k: '承', text: 'TA决定' + ctx.goal + '，却被' + ctx.barrier + '顶住；一步走错，' + ctx.cost1 + '。' },
+    { k: '转', text: '中点翻面：' + ctx.shift + '。TA决定' + ctx.act2 + '，可等待TA的却是：' + ctx.dark + '。' },
+    { k: '合', text: '最后一刻，TA选择' + ctx.choice + '；' + ctx.end + '。' }
+  ];
+  const arc = [
+    { label: '旧信念', text: ctx.belief },
+    { label: '第一记转折', text: ctx.cost1 + '——旧办法第一次失灵。' },
+    { label: '第二记新选择', text: ctx.choice + '。' },
+    { label: '行动证明', text: d(7) },
+    { label: '代价与所得', text: ctx.end + '。' }
+  ];
+  const climax = [
+    { label: '事件层', text: scenes[7].synopsis },
+    { label: '情感层', text: '带着「' + ctx.dark + '」的痛，' + P + '仍然选择' + ctx.choice + '。' },
+    { label: '精神层', text: '主题落在选择上：' + meta.theme + '——' + P + '用「' + ctx.choice + '」给出了自己的答案，而不是靠台词说教。' },
+    { label: '伏笔回收', text: '回扣第1场「' + scenes[0].optionTitle + '」的细节、第5场反转的线索，以及第7场的失去，让高潮不靠新信息也能成立。' }
+  ];
+  const fw = {
+    title, idea: meta.idea, logline, question, theme: meta.theme,
+    protagonist: P, scenes, spine, four, arc, climax,
+    targetWords: state.targetWords, handoff: ''
+  };
+  fw.handoff = toHandoff(fw);
+  return fw;
+}
+
+function scenePrompt(fw, i) {
+  const s = fw.scenes[i];
+  const prev = i > 0 ? fw.scenes[i - 1] : null;
+  const L = [];
+  L.push('你是我的中文小说写作助手。请只写' + fw.title + '的「' + s.no + ' ' + s.name + '」，不要写其他场次，也不要写剧情总结。');
+  L.push('');
+  L.push('【故事一句话】');
+  L.push(fw.logline);
+  L.push('【中心问题】');
+  L.push(fw.question);
+  L.push('【本场在全篇的位置】');
+  L.push(s.beat + '｜功能：' + s.fn + '｜价值翻转：' + s.vf + ' → ' + s.vt);
+  if (prev) {
+    L.push('【上一场结尾】');
+    L.push(prev.hook);
+  }
+  L.push('【本场剧情走向】');
+  L.push(s.outline);
+  L.push('【本场必须完成】');
+  s.reqs.forEach((r, j) => L.push((j + 1) + '. ' + r));
+  L.push('【' + (i === 8 ? '落点画面' : '结尾钩子') + '】');
+  L.push(s.hook);
+  L.push('【写作要求】');
+  L.push('- 贴着主角视角写，用具体动作、细节和对白推进，不要用旁白总结主题。');
+  L.push('- 说话留潜台词：人物嘴上说的，不等于心里真正想要的。');
+  L.push('- 不新增改变主线的角色或设定；需要交代的规则，用场景里的细节带出。');
+  L.push('【字数】');
+  L.push(s.range + '，可上下浮动 15%。');
+  L.push('【输出】');
+  L.push('只输出正文，按自然段排版，不要输出解释、提纲或“已完成”之类的说明。');
+  return L.join('\n');
+}
+
+function toHandoff(fw) {
+  const L = [];
+  L.push('# 故事交接包｜' + fw.title);
+  L.push('');
+  L.push('## 0. 给写作模型的总指令');
+  L.push('');
+  L.push('你是一位擅长中文叙事的小说作者。请严格依据下面的故事框架和分场要求，把每一场写成有场景、有动作、有对白、有转折的正文，而不是复述大纲或写总结。放慢关键瞬间，用具体细节代替解释，用潜台词代替直说。');
+  L.push('');
+  L.push('## 1. 故事总纲');
+  L.push('');
+  L.push('- 暂定名：' + fw.title);
+  L.push('- 原始点子：' + fw.idea);
+  L.push('- 主题追问：' + fw.theme);
+  L.push('- 目标总字数：约 ' + fw.targetWords + ' 字（九场分配见各场末尾）');
+  L.push('');
+  L.push('### 一句话故事');
+  L.push(fw.logline);
+  L.push('');
+  L.push('### 中心问题');
+  L.push(fw.question);
+  L.push('');
+  L.push('## 2. 结构、人物与高潮');
+  L.push('');
+  L.push('### 五拍脊柱');
+  fw.spine.forEach((b, i) => L.push((i + 1) + '. **' + b.label + '**（' + b.sub + '）：' + b.text));
+  L.push('');
+  L.push('### 起承转合四句');
+  fw.four.forEach(b => L.push('- **' + b.k + '**：' + b.text));
+  L.push('');
+  L.push('### 人物弧光');
+  fw.arc.forEach(b => L.push('- **' + b.label + '**：' + b.text));
+  L.push('');
+  L.push('### 高潮三层与伏笔');
+  fw.climax.forEach(b => L.push('- **' + b.label + '**：' + b.text));
+  L.push('');
+  L.push('## 3. 九场大纲与每场写作要求');
+  L.push('');
+  fw.scenes.forEach(s => {
+    L.push('### ' + s.no + '｜' + s.name + ' · ' + s.optionTitle);
+    L.push('- 节拍与功能：' + s.beat + '｜' + s.fn);
+    L.push('- 价值翻转：' + s.vf + ' → ' + s.vt);
+    L.push('- 剧情走向：');
+    L.push(s.outline);
+    L.push('- 本场要求：');
+    s.reqs.forEach(r => L.push('  - ' + r));
+    L.push('- ' + (s.idx === 8 ? '落点画面' : '结尾钩子') + '：' + s.hook);
+    L.push('- 建议字数：' + s.range);
+    L.push('');
+  });
+  L.push('## 4. 写作硬性要求');
+  L.push('');
+  L.push('1. 严格按九场顺序写，不增删核心场景，不改动主角的关键选择与结局落点。');
+  L.push('2. 每一场都必须完成该场“本场要求”，并写出“价值翻转”：场面结束时，局面、关系或认知必须和开场不同。');
+  L.push('3. 每场结尾必须留下钩子；上一场抛出的钩子，下一场要接住或升级。');
+  L.push('4. 主角必须主动选择。不要用巧合、天降救兵或新角色解决核心问题；高潮只能用前文伏笔和主角的选择。');
+  L.push('5. 管理信息差：读者每场只比主角多知道一点或少知道一点，不要提前倒完设定。');
+  L.push('6. 人物弧光按“旧信念 → 第一次失灵 → 新选择 → 行动证明 → 代价与所得”落地，让读者看见变化，而不是听旁白解释。');
+  L.push('7. 对白要有潜台词：人物说出口的话不等于真正想要的；重要对白里至少有一方在试探、隐瞒、施压或退让。');
+  L.push('8. 文风：具体名词和动词优先，少用形容词与总结句；不写“他明白了……”这类主题总结；视角贴着主角。');
+  L.push('9. 如果一次写不完，请按场输出；每次只写指定场次，不要提前写后面的剧情。');
+  L.push('');
+  L.push('## 5. 正文输出格式');
+  L.push('');
+  L.push('- 每场单独一节，标题格式：`## 第X场 场景名`');
+  L.push('- 场与场之间空一行；不要输出“本场要求已完成”之类的说明。');
+  L.push('- 需要逐场生成时，可回到推演器，在每张场景卡上复制对应的“本场提示词”。');
+  return L.join('\n');
+}
+
+function defaultState() {
+  return {
+    stage: 'idea',
+    idea: '',
+    protagonistInput: '',
+    genreInput: '',
+    meta: null,
+    history: Array(9).fill(null),
+    stepIndex: 0,
+    edits: {},
+    title: '',
+    targetWords: 8000
+  };
+}
+
+function normalizeState(raw) {
+  const s = defaultState();
+  if (!raw || typeof raw !== 'object') return s;
+  s.stage = ['idea', 'decide', 'framework', 'handoff'].indexOf(raw.stage) >= 0 ? raw.stage : 'idea';
+  s.idea = typeof raw.idea === 'string' ? raw.idea : '';
+  s.protagonistInput = typeof raw.protagonistInput === 'string' ? raw.protagonistInput : '';
+  s.genreInput = typeof raw.genreInput === 'string' ? raw.genreInput : '';
+  s.title = typeof raw.title === 'string' ? raw.title : '';
+  const tw = Number(raw.targetWords);
+  s.targetWords = Number.isFinite(tw) ? Math.min(100000, Math.max(1000, Math.round(tw))) : 8000;
+  s.edits = (raw.edits && typeof raw.edits === 'object' && !Array.isArray(raw.edits)) ? raw.edits : {};
+  if (raw.meta && typeof raw.meta === 'object' && typeof raw.meta.idea === 'string') {
+    const genres = Array.isArray(raw.meta.genres) && raw.meta.genres.length ? raw.meta.genres.filter(Boolean) : ['现实剧情'];
+    const primary = GENRE_NAMES.indexOf(raw.meta.primaryGenre) >= 0 ? raw.meta.primaryGenre : (genres[0] || '现实剧情');
+    s.meta = {
+      idea: raw.meta.idea,
+      short: typeof raw.meta.short === 'string' && raw.meta.short ? raw.meta.short : shorten(raw.meta.idea),
+      protagonist: typeof raw.meta.protagonist === 'string' && raw.meta.protagonist ? raw.meta.protagonist : '主角',
+      genres: genres.length ? genres : ['现实剧情'],
+      primaryGenre: primary,
+      theme: typeof raw.meta.theme === 'string' && raw.meta.theme ? raw.meta.theme : ((THEMES[primary] || THEMES['现实剧情'])[0]),
+      themeOptions: THEMES[primary] || THEMES['现实剧情']
+    };
+  }
+  if (s.meta && Array.isArray(raw.history)) {
+    let gap = false;
+    s.history = Array.from({ length: 9 }, (_, i) => {
+      const e = raw.history[i];
+      if (gap || !e || !e.option || typeof e.option !== 'object' || typeof e.option.title !== 'string') {
+        gap = true;
+        return null;
+      }
+      return { id: typeof e.id === 'string' && e.id ? e.id : (e.option.id || 'custom'), option: e.option };
+    });
+  }
+  if (!s.meta) {
+    s.history = Array(9).fill(null);
+    s.edits = {};
+    s.stage = 'idea';
+    s.stepIndex = 0;
+    return s;
+  }
+  const done = s.history.every(Boolean);
+  const firstEmptyIdx = s.history.findIndex(x => !x);
+  s.stepIndex = done ? 8 : (firstEmptyIdx === -1 ? 0 : firstEmptyIdx);
+  if ((s.stage === 'framework' || s.stage === 'handoff') && !done) s.stage = 'decide';
+  if (s.stage === 'decide' && !done) s.stepIndex = firstEmptyIdx === -1 ? 0 : firstEmptyIdx;
+  return s;
+}
+
+function firstEmpty(hist) {
+  for (let i = 0; i < 9; i++) if (!hist[i]) return i;
+  return -1;
+}
+function allDone(state) {
+  return !!(state.meta && state.history && state.history.length === 9 && state.history.every(Boolean));
+}
+// __LOGIC_END__
+
+/* =========================================================
+   UI
+   ========================================================= */
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+let state = loadState();
+let toastTimer = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? normalizeState(JSON.parse(raw)) : defaultState();
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  } catch (e) { /* 本地存储不可用时仍可在当前页面使用 */ }
+  const el = $('#save-status');
+  if (el) el.textContent = '已自动保存在本机';
+}
+
+function toast(msg) {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('is-show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('is-show'), 2100);
+}
+
+async function copyText(text, okMsg) {
+  let copied = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    }
+  } catch (e) { /* 走降级方案 */ }
+  if (!copied) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      copied = document.execCommand('copy');
+      ta.remove();
+    } catch (e) { /* 忽略，下面仍提示 */ }
+  }
+  toast(okMsg || (copied ? '已复制到剪贴板' : '复制可能被浏览器拦截，请手动选择文本复制'));
+}
+
+function autosize(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight + 2, 1400) + 'px';
+}
+
+/* ---------- idea form ---------- */
+function syncIdeaForm() {
+  const ideaEl = $('#idea-input');
+  const pEl = $('#protagonist-input');
+  const gEl = $('#genre-select');
+  if (ideaEl && ideaEl.value !== state.idea) ideaEl.value = state.idea;
+  if (pEl && pEl.value !== state.protagonistInput) pEl.value = state.protagonistInput;
+  if (gEl && gEl.value !== state.genreInput) gEl.value = state.genreInput;
+  const det = $('#idea-detected');
+  if (state.meta) {
+    det.textContent = '上次识别：主角「' + state.meta.protagonist + '」 · 类型「' + state.meta.genres.join(' / ') + '」 · 主题追问「' + state.meta.theme + '」';
+    det.hidden = false;
+  } else {
+    det.hidden = true;
+  }
+  const has = !!(state.meta && state.history.some(Boolean));
+  $('#resume-row').hidden = !has;
+  if (has) {
+    const count = state.history.filter(Boolean).length;
+    $('#resume-text').textContent = '你上次已经推演了 ' + count + ' / 9 步' + (allDone(state) ? '，框架已生成。' : '。');
+    $('#resume-btn').textContent = allDone(state) ? '查看框架' : '继续推演';
+  }
+}
+
+function hideIdeaError() {
+  const el = $('#idea-error');
+  if (el) el.textContent = '';
+}
+
+function showIdeaError(msg) {
+  const el = $('#idea-error');
+  if (el) el.textContent = msg;
+}
+
+function startIdea() {
+  const idea = ($('#idea-input').value || '').trim();
+  if (!idea) {
+    showIdeaError('先写一句你的点子——哪怕只有一句话。');
+    $('#idea-input').focus();
+    return;
+  }
+  hideIdeaError();
+  const hasProgress = !!(state.meta && state.history.some(Boolean)) || Object.keys(state.edits || {}).length > 0;
+  if (hasProgress) {
+    if (!confirm('重新开始推演会清空已选的剧情走向和框架修改，确定继续吗？')) return;
+  }
+  state.idea = idea;
+  state.protagonistInput = ($('#protagonist-input').value || '').trim();
+  state.genreInput = $('#genre-select').value || '';
+  state.meta = analyzeIdea(idea, { protagonist: state.protagonistInput, genre: state.genreInput });
+  state.history = Array(9).fill(null);
+  state.stepIndex = 0;
+  state.edits = {};
+  state.title = '';
+  setStage('decide');
+}
+
+/* ---------- stage / nav ---------- */
+function renderTabs() {
+  const tabs = $$('.stage-tab');
+  const done = allDone(state);
+  tabs.forEach(tab => {
+    const s = tab.dataset.stage;
+    tab.classList.toggle('is-active', s === state.stage);
+    let disabled = false;
+    if (s === 'decide') disabled = !state.meta;
+    if (s === 'framework' || s === 'handoff') disabled = !done;
+    tab.disabled = disabled;
+    tab.setAttribute('aria-current', s === state.stage ? 'page' : 'false');
+  });
+}
+
+function setStage(stage) {
+  if (stage === 'decide' && !state.meta) stage = 'idea';
+  const done = allDone(state);
+  if ((stage === 'framework' || stage === 'handoff') && !done) stage = state.meta ? 'decide' : 'idea';
+  if (stage === 'decide') {
+    const fe = firstEmpty(state.history);
+    state.stepIndex = (fe === -1 || fe > 8) ? (done ? 8 : Math.min(Math.max(fe, 0), 8)) : fe;
+  }
+  if (stage === 'handoff') {
+    // 进入交接阶段时，roll 一次最新交接包，避免旧缓存
+  }
+  state.stage = stage;
+  save();
+  render();
+  window.scrollTo(0, 0);
+}
+
+function render() {
+  $$('.stage').forEach(sec => sec.classList.toggle('is-active', sec.id === 'stage-' + state.stage));
+  renderTabs();
+  if (state.stage === 'idea') {
+    syncIdeaForm();
+  } else if (state.stage === 'decide') {
+    renderDecide();
+  } else if (state.stage === 'framework') {
+    renderFramework();
+  } else if (state.stage === 'handoff') {
+    renderHandoff();
+  }
+}
+
+/* ---------- decide stage render ---------- */
+function renderDecide() {
+  if (!state.meta) return;
+  const meta = state.meta;
+  const doneCount = firstEmpty(state.history);
+  const count = doneCount === -1 ? 9 : doneCount;
+  $('#decide-idea').textContent = meta.idea;
+  $('#decide-meta').innerHTML =
+    '<span class="pill">主角 · ' + esc(meta.protagonist) + '</span>' +
+    '<span class="pill">' + esc(meta.genres.join(' / ')) + '</span>' +
+    '<span class="pill pill-theme">主题 · ' + esc(meta.theme) + '</span>';
+  $('#decide-progress').textContent = '已完成 ' + count + ' / 9 步';
+  $('#sidebar-bar').style.width = (count / 9 * 100) + '%';
+  const cur = state.stepIndex;
+  $('#timeline').innerHTML = SCENES.map((sc, i) => {
+    const entry = state.history[i];
+    const clickable = i <= Math.min(count, 8);
+    return '<button type="button" class="timeline-item' + (i === cur ? ' is-current' : '') + (entry ? ' is-done' : '') + '" data-step="' + i + '"' + (clickable ? '' : ' disabled') + ' aria-current="' + (i === cur ? 'step' : 'false') + '">' +
+      '<span class="tl-no">' + (entry ? '✓' : (i + 1)) + '</span>' +
+      '<span class="tl-text"><span class="tl-name">' + esc(sc.name) + '</span>' +
+      '<span class="tl-pick">' + esc(entry ? entry.option.title : (i === cur ? '进行中…' : '待推演')) + '</span></span></button>';
+  }).join('');
+  renderDecision();
+}
+
+function optionCardHTML(o, i, isRec, isSel) {
+  const letter = 'ABC'[i] || String(i + 1);
+  return '<button type="button" class="option-card' + (isRec ? ' is-rec' : '') + (isSel ? ' is-selected' : '') + '" data-opt="' + esc(o.id) + '" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
+    '<span class="option-letter" aria-hidden="true">' + letter + '</span>' +
+    '<span class="option-body">' +
+      '<span class="option-top"><span class="option-title">' + esc(o.title) + '</span>' +
+        (isRec ? '<span class="badge badge-rec">优先推荐</span>' : '') +
+        (isSel ? '<span class="badge badge-sel">当前选择</span>' : '') +
+      '</span>' +
+      '<span class="option-dir">' + esc(o.dir) + '</span>' +
+      '<span class="option-meta">' +
+        '<span class="option-why"><b>为什么这么推</b>' + esc(o.why) + '</span>' +
+        '<span class="option-cost"><b>接下来必须付的代价</b>' + esc(o.cost || o.req || '保持本场局面翻转，并在结尾留下钩子。') + '</span>' +
+      '</span>' +
+    '</span></button>';
+}
+
+function renderDecision() {
+  const idx = state.stepIndex;
+  const sc = SCENES[idx];
+  const meta = state.meta;
+  const options = optionsFor(idx, meta, state.history);
+  const recId = recommendedIdFor(idx, state.history);
+  const prevEntry = state.history[idx];
+  const prevHook = idx > 0 && state.history[idx - 1]
+    ? '上一步你选了：' + state.history[idx - 1].option.title
+    : '这是整条故事线的起点';
+  const customText = prevEntry && prevEntry.option.custom ? prevEntry.option.dir : '';
+  $('#decision-main').innerHTML =
+    '<div class="decision-head">' +
+      '<div class="decision-kicker">第 ' + (idx + 1) + ' / 9 步 · ' + esc(sc.beat) + '</div>' +
+      '<h2 class="decision-title" id="decision-title">' + esc(sc.name) + '</h2>' +
+      '<p class="decision-ask" id="decision-ask">' + esc(sc.ask) + '</p>' +
+      '<div class="principle"><span class="principle-tag">老白原则</span><p>' + esc(sc.principle) + '</p></div>' +
+      '<div class="scene-meta-row">' +
+        '<span class="meta-chip">本场功能：' + esc(sc.fn) + '</span>' +
+        '<span class="meta-chip">价值翻转：' + esc(sc.vf) + ' <b>→</b> ' + esc(sc.vt) + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="options" role="group" aria-label="剧情走向选项">' +
+      options.map((o, i) => optionCardHTML(o, i, recId === o.id, !!(prevEntry && !prevEntry.option.custom && prevEntry.id === o.id))).join('') +
+    '</div>' +
+    '<div class="custom-box">' +
+      '<div class="custom-head"><span class="custom-label">都不合适？自己定下一步</span><span class="custom-hint">写一句你想让剧情怎么走，推演器会接着往后推。</span></div>' +
+      '<label class="sr-only" for="custom-input">自定义下一步剧情走向</label>' +
+      '<textarea id="custom-input" rows="2" maxlength="240" placeholder="例如：让主角在这里第一次撒一个谎，而且当场被最亲近的人看穿……">' + esc(customText) + '</textarea>' +
+      '<div class="decision-foot">' +
+        '<button type="button" class="btn btn-ghost" id="prev-step"' + (idx === 0 ? ' disabled' : '') + '>← 上一步</button>' +
+        '<button type="button" class="btn btn-dark" id="custom-btn">使用我的自定义走向 →</button>' +
+        '<span class="custom-warn" id="custom-warn" role="alert"></span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="decision-nav">' +
+      '<div class="nav-note">' + esc(prevHook) + '</div>' +
+      (allDone(state) ? '<button type="button" class="btn btn-primary" id="next-framework">查看故事框架 →</button>' : '') +
+    '</div>';
+}
+
+function chooseOption(idx, option) {
+  const existing = state.history[idx];
+  const isSame = !!existing && (
+    (!existing.option.custom && !option.custom && existing.id === option.id) ||
+    (existing.option.custom && option.custom && existing.option.dir === option.dir)
+  );
+  const laterFilled = state.history.slice(idx + 1).some(Boolean);
+  if (!isSame) {
+    if (laterFilled) {
+      if (!confirm('修改这一步会清空后面已经选好的剧情走向，确定继续吗？')) return;
+    }
+    const hadEdits = Object.keys(state.edits || {}).length > 0;
+    state.history[idx] = { id: option.id, option: option };
+    for (let j = idx + 1; j < 9; j++) state.history[j] = null;
+    if (hadEdits) {
+      state.edits = {};
+      toast('后续框架已更新，此前的手动修改已重置');
+    }
+  }
+  if (isSame) {
+    if (idx < 8) {
+      state.stepIndex = idx + 1;
+      save();
+      renderDecide();
+    } else {
+      save();
+      setStage('framework');
+    }
+    return;
+  }
+  const nextEmpty = firstEmpty(state.history);
+  if (nextEmpty === -1) {
+    state.stepIndex = 8;
+    save();
+    renderTabs();
+    renderDecide();
+    setTimeout(() => {
+      if (state.stage === 'decide' && allDone(state)) setStage('framework');
+    }, 260);
+  } else {
+    state.stepIndex = Math.min(nextEmpty, 8);
+    save();
+    renderTabs();
+    renderDecide();
+  }
+}
+
+/* ---------- framework render ---------- */
+function renderFramework() {
+  if (!allDone(state) || !state.meta) { setStage('decide'); return; }
+  const fw = buildFramework(state);
+  const meta = state.meta;
+  const spineHTML = fw.spine.map((b, i) =>
+    '<div class="beat-row"><span class="beat-no">0' + (i + 1) + '</span><div class="beat-text"><b>' + esc(b.label) + ' · ' + esc(b.sub) + '</b>' + esc(b.text) + '</div></div>'
+  ).join('');
+  const fourHTML = fw.four.map(b =>
+    '<div class="four-card"><div class="four-k">' + esc(b.k) + '</div><p>' + esc(b.text) + '</p></div>'
+  ).join('');
+  const arcHTML = fw.arc.map(b =>
+    '<div class="arc-card"><div class="arc-label">' + esc(b.label) + '</div><p>' + esc(b.text) + '</p></div>'
+  ).join('');
+  const climaxHTML = fw.climax.map(b =>
+    '<div class="climax-card"><div class="label">' + esc(b.label) + '</div><p>' + esc(b.text) + '</p></div>'
+  ).join('');
+  const sceneHTML = fw.scenes.map(s => {
+    const ed = state.edits && state.edits[s.idx] ? state.edits[s.idx] : {};
+    const outlineVal = typeof ed.outline === 'string' ? ed.outline : s.outline;
+    const reqVal = typeof ed.req === 'string' ? ed.req : s.reqs.map(r => '· ' + r).join('\n');
+    return '<article class="scene-card" id="scene-card-' + s.idx + '">' +
+      '<div class="scene-rail" aria-hidden="true"><span class="scene-no">' + String(s.idx + 1).padStart(2, '0') + '</span><span class="scene-line"></span></div>' +
+      '<div class="scene-main">' +
+        '<div class="scene-head"><div><div class="scene-kicker">' + esc(s.beat) + ' · ' + esc(s.fn) + '</div>' +
+          '<h3 class="scene-title">第' + (s.idx + 1) + '场｜' + esc(s.name) + ' · ' + esc(s.optionTitle) + '</h3></div>' +
+          '<div class="scene-tags"><span class="tag tag-value">' + esc(s.vf) + ' → ' + esc(s.vt) + '</span><span class="tag">约 ' + s.words + ' 字</span></div>' +
+        '</div>' +
+        '<label class="field"><span class="field-label">剧情走向<em>可直接修改</em></span>' +
+          '<textarea class="auto-grow" data-scene-outline="' + s.idx + '" rows="3">' + esc(outlineVal) + '</textarea></label>' +
+        '<label class="field"><span class="field-label">本场要求<em>每行一条，写正文时逐条对照</em></span>' +
+          '<textarea class="auto-grow req-area" data-scene-req="' + s.idx + '" rows="5">' + esc(reqVal) + '</textarea></label>' +
+        '<div class="scene-hook"><b>' + (s.idx === 8 ? '落点画面' : '结尾钩子') + '</b>' + esc(s.hook) + '</div>' +
+        '<div class="scene-foot"><span class="scene-why">推荐理由：' + esc(s.why) + '</span>' +
+          '<span class="scene-actions no-print">' +
+            '<button type="button" class="btn btn-small btn-ghost" data-reset-scene="' + s.idx + '">恢复默认</button>' +
+            '<button type="button" class="btn btn-small btn-dark" data-copy-scene="' + s.idx + '">复制本场提示词</button>' +
+          '</span></div>' +
+      '</div></article>';
+  }).join('');
+
+  $('#fw-body').innerHTML =
+    '<div class="fw-topbar no-print">' +
+      '<div class="fw-topbar-note">故事框架已生成 · 每一步都附上了“这一部分要做到什么”</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" class="btn btn-ghost btn-small" data-go="decide">← 返回调整推演</button>' +
+        '<button type="button" class="btn btn-primary btn-small" data-go="handoff">生成交接包 →</button>' +
+      '</div>' +
+    '</div>' +
+    '<section class="fw-hero">' +
+      '<div class="fw-hero-top"><span class="kicker">故事框架 · 可编辑</span><span class="fw-theme-pill">主题追问：' + esc(fw.theme) + '</span></div>' +
+      '<label class="title-field" for="fw-title"><span>暂定名</span><input id="fw-title" data-fw-title type="text" value="' + esc(fw.title) + '" maxlength="48" placeholder="' + esc('《' + meta.protagonist + '的故事》') + '"></label>' +
+      '<div class="logline-block"><div class="label">一句话故事</div><p id="fw-logline">' + esc(fw.logline) + '</p></div>' +
+      '<div class="fw-two">' +
+        '<div class="mini-block"><div class="label">中心问题</div><p id="fw-question">' + esc(fw.question) + '</p></div>' +
+        '<div class="mini-block idea-mini"><div class="label">原始点子</div><p>' + esc(fw.idea) + '</p></div>' +
+      '</div>' +
+      '<div class="fw-disclaimer">下面每个部分都标注了“这一部分要做到什么”。剧情走向和本场要求可以直接改；改完去「交接模型」一键复制提示词，或直接用每场卡片上的“复制本场提示词”。</div>' +
+    '</section>' +
+    '<section class="fw-section"><div class="section-head"><h2>五拍脊柱</h2><span class="section-sub">把九场压缩成五个节拍，检查整体起伏</span></div><div class="beat-list">' + spineHTML + '</div></section>' +
+    '<section class="fw-section"><div class="section-head"><h2>起承转合四句</h2><span class="section-sub">一句话说清整个故事</span></div><div class="four-grid">' + fourHTML + '</div></section>' +
+    '<section class="fw-section"><div class="section-head"><h2>人物弧光</h2><span class="section-sub">旧信念 → 失灵 → 新选择 → 行动证明 → 代价与所得</span></div><div class="arc-grid">' + arcHTML + '</div></section>' +
+    '<section class="fw-section"><div class="section-head"><h2>高潮三层与伏笔</h2><span class="section-sub">事件、情感、精神同时爆，靠前文解决</span></div><div class="climax-grid">' + climaxHTML + '</div></section>' +
+    '<section class="fw-section"><div class="section-head"><h2>九场大纲与每场要求</h2><span class="section-sub">共 9 场 · 建议总字数约 ' + fw.targetWords + ' 字 · 可直接编辑</span></div><div class="scene-list" id="scene-list">' + sceneHTML + '</div></section>' +
+    '<div class="fw-actions no-print">' +
+      '<button type="button" class="btn btn-ghost" data-go="decide">← 返回调整推演</button>' +
+      '<button type="button" class="btn btn-primary" id="to-handoff" data-go="handoff">生成交接包 →</button>' +
+    '</div>';
+  $$('#fw-body textarea.auto-grow').forEach(autosize);
+}
+
+/* ---------- handoff render ---------- */
+function renderHandoff() {
+  if (!allDone(state) || !state.meta) { setStage('decide'); return; }
+  const fw = buildFramework(state);
+  $('#handoff-preview').textContent = fw.handoff;
+  const tw = $('#target-words');
+  if (tw && document.activeElement !== tw) tw.value = state.targetWords;
+  $('#handoff-meta').textContent = '共 ' + fw.scenes.length + ' 场 · 建议总字数约 ' + state.targetWords + ' 字 · 已包含每场要求';
+}
+
+function downloadMd() {
+  const fw = buildFramework(state);
+  const safe = fw.title.replace(/[\\/:*?"<>|《》\s]+/g, '_').replace(/^_+|_+$/g, '') || '故事交接包';
+  const blob = new Blob([fw.handoff], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '故事交接包-' + safe + '.md';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1200);
+  toast('已下载 Markdown 交接包');
+}
+
+/* ---------- global events ---------- */
+document.addEventListener('click', e => {
+  const tab = e.target.closest('.stage-tab');
+  if (tab) { if (!tab.disabled) setStage(tab.dataset.stage); return; }
+
+  const chip = e.target.closest('.example-chip');
+  if (chip) {
+    const idx = Number(chip.dataset.example);
+    const idea = EXAMPLES[idx] || '';
+    state.idea = idea;
+    const ideaEl = $('#idea-input');
+    if (ideaEl) ideaEl.value = idea;
+    hideIdeaError();
+    save();
+    if (ideaEl) ideaEl.focus();
+    return;
+  }
+
+  const newBtn = e.target.closest('#new-project');
+  if (newBtn) {
+    const has = state.idea || (state.meta && state.history.some(Boolean)) || Object.keys(state.edits || {}).length > 0;
+    if (has && !confirm('新建点子会清空当前推演和框架，确定吗？')) return;
+    state = defaultState();
+    save();
+    syncIdeaForm();
+    setStage('idea');
+    toast('已新建，写下一个点子吧');
+    return;
+  }
+
+  if (e.target.closest('#resume-btn')) {
+    if (!state.meta) return;
+    setStage(allDone(state) ? 'framework' : 'decide');
+    return;
+  }
+
+  if (e.target.closest('#start-btn')) { startIdea(); return; }
+
+  const goBtn = e.target.closest('[data-go]');
+  if (goBtn) {
+    setStage(goBtn.dataset.go);
+    return;
+  }
+
+  const tl = e.target.closest('.timeline-item');
+  if (tl) {
+    if (tl.disabled) return;
+    const i = Number(tl.dataset.step);
+    if (!Number.isInteger(i) || i < 0 || i > 8) return;
+    state.stepIndex = i;
+    save();
+    renderDecide();
+    if (window.innerWidth <= 900) {
+      const dm = $('#decision-main');
+      if (dm) dm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    return;
+  }
+
+  const optEl = e.target.closest('.option-card');
+  if (optEl && state.stage === 'decide' && state.meta) {
+    const idx = state.stepIndex;
+    const opts = optionsFor(idx, state.meta, state.history);
+    const o = opts.find(x => x.id === optEl.dataset.opt);
+    if (o) chooseOption(idx, o);
+    return;
+  }
+
+  if (e.target.closest('#prev-step')) {
+    if (state.stepIndex > 0) {
+      state.stepIndex -= 1;
+      save();
+      renderDecide();
+    }
+    return;
+  }
+
+  if (e.target.closest('#custom-btn')) {
+    const input = $('#custom-input');
+    const text = input ? input.value.trim() : '';
+    const warn = $('#custom-warn');
+    if (!text) {
+      if (warn) warn.textContent = '先写一句自定义走向。';
+      if (input) input.focus();
+      return;
+    }
+    if (warn) warn.textContent = '';
+    chooseOption(state.stepIndex, makeCustomOption(text));
+    return;
+  }
+
+  if (e.target.closest('#next-framework')) {
+    setStage('framework');
+    return;
+  }
+
+  const copyScene = e.target.closest('[data-copy-scene]');
+  if (copyScene) {
+    const i = Number(copyScene.dataset.copyScene);
+    const fw = buildFramework(state);
+    copyText(scenePrompt(fw, i), '已复制第 ' + (i + 1) + ' 场的写作提示词');
+    return;
+  }
+
+  const resetScene = e.target.closest('[data-reset-scene]');
+  if (resetScene) {
+    const i = Number(resetScene.dataset.resetScene);
+    if (state.edits && state.edits[i]) {
+      delete state.edits[i];
+      save();
+      renderFramework();
+      toast('已恢复第 ' + (i + 1) + ' 场的默认内容');
+    } else {
+      toast('这一场还没有手动修改');
+    }
+    return;
+  }
+
+  if (e.target.closest('#copy-all')) {
+    const fw = buildFramework(state);
+    copyText(fw.handoff, '已复制完整交接包');
+    return;
+  }
+  if (e.target.closest('#download-md')) { downloadMd(); return; }
+  if (e.target.closest('#print-md')) { window.print(); return; }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'idea-input') {
+    state.idea = t.value;
+    hideIdeaError();
+    save();
+    return;
+  }
+  if (t.id === 'protagonist-input') { state.protagonistInput = t.value; save(); return; }
+  if (t.matches('[data-fw-title]')) { state.title = t.value; save(); return; }
+  if (t.matches('textarea[data-scene-outline]')) {
+    const i = Number(t.dataset.sceneOutline);
+    if (!state.edits[i]) state.edits[i] = {};
+    state.edits[i].outline = t.value;
+    save();
+    autosize(t);
+    return;
+  }
+  if (t.matches('textarea[data-scene-req]')) {
+    const i = Number(t.dataset.sceneReq);
+    if (!state.edits[i]) state.edits[i] = {};
+    state.edits[i].req = t.value;
+    save();
+    autosize(t);
+    return;
+  }
+  if (t.id === 'custom-input') {
+    const warn = $('#custom-warn');
+    if (warn) warn.textContent = '';
+  }
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'genre-select') {
+    state.genreInput = t.value;
+    save();
+    return;
+  }
+  if (t.id === 'target-words') {
+    let v = Math.round(Number(t.value) || 8000);
+    v = Math.min(100000, Math.max(1000, v));
+    state.targetWords = v;
+    t.value = v;
+    save();
+    if (state.stage === 'handoff') renderHandoff();
+    toast('已把目标总字数设为约 ' + v + ' 字');
+  }
+});
+
+/* ---------- boot ---------- */
+(function boot() {
+  if (state.stage === 'decide' && !state.meta) state.stage = 'idea';
+  const done = allDone(state);
+  if ((state.stage === 'framework' || state.stage === 'handoff') && !done) state.stage = state.meta ? (done ? 'framework' : 'decide') : 'idea';
+  syncIdeaForm();
+  render();
+})();
+</script>
+</body>
+</html>
